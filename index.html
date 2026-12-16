@@ -2252,36 +2252,43 @@
     }
 
     async function syncFromCloud(showAlert = false) {
-      if (!gasWebAppUrl) return;
-      updateCloudBadge('SYNCING', 'Mengambil Data...');
-      try {
-        const res = await fetch(gasWebAppUrl);
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error || 'Respons server tidak valid');
+  if (!gasWebAppUrl) return;
+  updateCloudBadge('SYNCING', 'Mengambil Data...');
+  try {
+    const sep = gasWebAppUrl.includes('?') ? '&' : '?';
+    const url = `${gasWebAppUrl}${sep}_t=${Date.now()}`;
+    const res = await fetch(url, {
+      method: 'GET',
+      redirect: 'follow',
+      cache: 'no-store'
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Respons server tidak valid');
 
-        if (Array.isArray(json.records) && json.records.length > 0) {
-          appState.records = json.records;
-          appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (${json.records.length} Baris)`;
-        } else {
-          appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (Kosong - Siap Upload)`;
-        }
-        if (Array.isArray(json.contracts) && json.contracts.length > 0) {
-          appState.contracts = json.contracts;
-        }
-        saveState();
-        renderAll();
-        updateCloudBadge('CONNECTED', 'Google Sheets Live');
-        if (showAlert) {
-          console.log('Cloud sync selesai:', json.serverTime);
-        }
-      } catch (err) {
-        updateCloudBadge('ERROR', 'Error Sync');
-        if (showAlert) {
-          alert('Gagal terhubung ke Google Sheets: ' + err.message);
-        }
-      }
+    if (Array.isArray(json.records) && json.records.length > 0) {
+      appState.records = json.records;
+      appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (${json.records.length} Baris)`;
+    } else {
+      appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (Kosong - Siap Upload)`;
     }
-
+    if (Array.isArray(json.contracts) && json.contracts.length > 0) {
+      appState.contracts = json.contracts;
+    }
+    saveState();
+    renderAll();
+    updateCloudBadge('CONNECTED', 'Google Sheets Live');
+    if (showAlert) {
+      alert(`Sinkronisasi berhasil: ${json.records ? json.records.length : 0} baris data dimuat.`);
+    }
+  } catch (err) {
+    console.error('Gagal syncFromCloud:', err);
+    updateCloudBadge('LOCAL', 'Mode Lokal / Offline');
+    if (showAlert) {
+      alert(`Gagal terhubung ke Google Sheets: ${err.message || err}`);
+    }
+  }
+}      
     async function postToCloud(payload) {
       if (!gasWebAppUrl) return;
       updateCloudBadge('SYNCING', 'Menyimpan...');
