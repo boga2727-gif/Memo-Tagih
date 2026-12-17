@@ -21,6 +21,53 @@
       body { background: #ffffff; }
       .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
     }
+    /* 1. Samakan tinggi dropdown Role dengan tombol header lain */
+select[id*="role" i],
+select[name*="role" i],
+header select,
+.header-controls select {
+  height: 40px;
+  min-height: 40px;
+  line-height: 1.25;
+  box-sizing: border-box;
+}
+    
+/* 2. Posisi & jarak tab 1, 2, 3, dan 4 simetris kiri-kanan */
+.tab-nav,
+.tabs-bar,
+[role="tablist"] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  align-items: stretch;
+}
+.tab-nav > button,
+.tabs-bar > button,
+[role="tab"] {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+}
+/* 3. Sticky header khusus tabel / blok Top 10 rencana penagihan */
+.top10-table thead th,
+[data-section*="top10" i] thead th,
+[id*="top10" i] thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: #ffffff;
+  box-shadow: inset 0 -1px 0 #e2e8f0;
+}
+.top10-sticky-header,
+[data-section*="top10" i] .sticky-top,
+[id*="top10" i] .sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: #ffffff;
+}
   </style>
 </head>
 <body class="min-h-screen pb-12">
