@@ -68,6 +68,44 @@ header select,
   z-index: 20;
   background-color: #ffffff;
 }
+/* Standar kontrol header: tinggi, huruf, dan warna seragam */
+header .flex.items-center.gap-2 > select,
+header .flex.items-center.gap-2 > button,
+header select,
+header button {
+  height: 40px;
+  min-height: 40px;
+  font-size: 13px;
+  line-height: 1.25;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+/* Baris filter: tinggi & lebar kotak rata serta simetris */
+.grid.grid-cols-1.md\:grid-cols-4 select,
+.grid.grid-cols-1.md\:grid-cols-4 input[type="text"],
+.grid.grid-cols-1.md\:grid-cols-4 input[type="search"] {
+  height: 40px;
+  min-height: 40px;
+  font-size: 13px;
+  line-height: 1.25;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+/* Tab 1-4: simetris kiri-kanan, ukuran huruf & tinggi sama */
+.flex.flex-wrap.gap-2.mb-4 > button,
+.grid.grid-cols-4.gap-3 > button {
+  height: 42px;
+  min-height: 42px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
   </style>
 </head>
 <body class="min-h-screen pb-12">
