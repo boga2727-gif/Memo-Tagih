@@ -86,66 +86,57 @@
 
   <!-- Top Navigation Bar -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800 shadow-sm">
-    <div id="headerInner" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4 transition-all">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg tracking-tight">MT</div>
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold leading-tight">Executive Billing & Memo Tagih Control</h1>
-            <span id="versionBadge" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-cyan-300">v9 Cloud &amp; Mgmt View</span>
-          </div>
-          <p class="text-xs text-slate-400">Operation Control: Monitoring BAST, DP, Retensi & Target Terbit Memo Tagih</p>
-        </div>
+    <div id="headerInner" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 transition-all">
+  <div class="flex items-center gap-3 min-w-0">
+    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg tracking-tight shrink-0">MT</div>
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-base sm:text-lg font-bold leading-tight truncate">Executive Billing &amp; Memo Tagih Control</h1>
+        <span id="versionBadge" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-cyan-300 shrink-0">v9 Cloud &amp; Mgmt View</span>
       </div>
-
-      <div class="flex flex-wrap items-center gap-2 no-print">
-        <!-- Role Selector untuk Admin PS / Admin MS / All -->
-        <div id="mgmtViewerBadge" class="hidden items-center gap-1.5 bg-indigo-950/90 border border-indigo-400/40 rounded-lg px-3 py-1.5 text-xs font-bold text-indigo-200">
-          <span>👁️ Mode Manajemen (Read-Only)</span>
-        </div>
-        <div id="roleSelectorBox" class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2 py-1">
-          <span class="text-[10px] text-slate-400 mr-1.5 font-semibold">Role:</span>
-          <select id="activeUserRole" onchange="applyUserRole()" class="bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer">
-            <option value="ALL" class="bg-slate-900 text-white">Executive / All Admin</option>
-            <option value="PS" class="bg-slate-900 text-blue-300">Admin Project Solution (PS)</option>
-            <option value="MS" class="bg-slate-900 text-indigo-300">Admin Manage Service (MS)</option>
-          </select>
-        </div>
-
-        <button onclick="openCloudConfigModal()" id="btnCloudStatus" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-700 transition flex items-center gap-1.5" title="Konfigurasi Google Sheets Web App URL">
-          <span id="cloudDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="cloudStatusLabel">Mode Lokal</span>
-        </button>
-
-        <button onclick="syncFromCloud(true)" id="btnRefreshCloud" class="hidden bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold px-2.5 py-2 rounded-lg transition" title="Tarik data terbaru dari Google Sheets">
-          ↻ Sync
-        </button>
-
-        <label id="btnImportExcel" class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-          <span>Import Excel</span>
-          <input type="file" id="excelUpload" accept=".xlsx,.xls" class="hidden" />
-        </label>
-
-        <button id="btnHeaderNewPo" onclick="openNewPoModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
-          <span>+ Input PO / MS</span>
-        </button>
-
-        <button onclick="toggleFullscreenMode()" id="btnFullscreen" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm" title="Perluas layar penuh interaktif">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
-          <span id="btnFullscreenLabel">Layar Penuh</span>
-        </button>
-
-        <button id="btnHeaderBackup" onclick="exportJsonBackup()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-700 transition">
-          Backup
-        </button>
-        <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-700 transition">
-          Cetak
-        </button>
-      </div>
+      <p class="text-xs text-slate-400 truncate">Operation Control: Monitoring BAST, DP, Retensi &amp; Target Terbit Memo Tagih</p>
     </div>
-  </header>
+  </div>
 
+  <div class="flex flex-wrap items-center gap-1.5 no-print">
+    <div id="mgmtViewerBadge" class="hidden items-center gap-1.5 bg-indigo-950/90 border border-indigo-400/40 rounded-lg px-2.5 h-[36px] text-xs font-bold text-indigo-200 whitespace-nowrap">
+      <span>Mode Manajemen (Read-Only)</span>
+    </div>
+    <div id="roleSelectorBox" class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2 h-[36px] whitespace-nowrap">
+      <span class="text-[10px] text-slate-400 mr-1 font-semibold">Role:</span>
+      <select id="activeUserRole" onchange="applyUserRole()" class="bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer">
+        <option value="ALL" class="bg-slate-900 text-white">Executive</option>
+        <option value="PS" class="bg-slate-900 text-blue-300">Admin PS</option>
+        <option value="MS" class="bg-slate-900 text-indigo-300">Admin MS</option>
+      </select>
+    </div>
+    <button onclick="openCloudConfigModal()" id="btnCloudStatus" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 h-[36px] rounded-lg border border-slate-700 transition flex items-center gap-1.5 whitespace-nowrap" title="Konfigurasi Google Sheets Web App URL">
+      <span id="cloudDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+      <span id="cloudStatusLabel">Mode Lokal</span>
+    </button>
+    <button onclick="syncFromCloud(true)" id="btnRefreshCloud" class="hidden bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition items-center justify-center whitespace-nowrap" title="Tarik data terbaru dari Google Sheets">
+      ↻ Sync
+    </button>
+    <label id="btnImportExcel" class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+      <span>Import Excel</span>
+      <input type="file" id="excelUpload" accept=".xlsx,.xls" class="hidden" />
+    </label>
+    <button id="btnHeaderNewPo" onclick="openNewPoModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+      <span>+ Input PO / MS</span>
+    </button>
+    <button onclick="toggleFullscreenMode()" id="btnFullscreen" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap" title="Perluas layar penuh interaktif">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+      <span id="btnFullscreenLabel">Layar Penuh</span>
+    </button>
+    <button id="btnHeaderBackup" onclick="exportJsonBackup()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap">
+      Backup
+    </button>
+    <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap">
+      Cetak
+    </button>
+  </div>
+</div>
   <main id="mainContainer" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 transition-all">
 
     <!-- Data Source Banner & Filters -->
@@ -2228,25 +2219,27 @@
     }
 
     function applyViewerRestrictions() {
-      if (!isMgmtViewer) return;
-      document.body.classList.add('mgmt-readonly');
-      const style = document.createElement('style');
-      style.textContent = `
-        body.mgmt-readonly #roleSelectorBox,
-        body.mgmt-readonly #btnImportExcel,
-        body.mgmt-readonly #btnHeaderNewPo,
-        body.mgmt-readonly #btnHeaderBackup,
-        body.mgmt-readonly button[onclick*="openNewPoModal"],
-        body.mgmt-readonly button[onclick*="openEditModal"] {
-          display: none !important;
-        }
-      `;
-      document.head.appendChild(style);
-      const badge = document.getElementById('mgmtViewerBadge');
-      if (badge) {
-        badge.classList.remove('hidden');
-        badge.classList.add('flex');
-      }
+  if (!isMgmtViewer) return;
+  document.body.classList.add('mgmt-readonly');
+  const style = document.createElement('style');
+  style.textContent = `
+    body.mgmt-readonly #mgmtViewerBadge,
+    body.mgmt-readonly #roleSelectorBox,
+    body.mgmt-readonly #btnImportExcel,
+    body.mgmt-readonly #btnHeaderNewPo,
+    body.mgmt-readonly #btnHeaderBackup,
+    body.mgmt-readonly button[onclick*="openNewPoModal"],
+    body.mgmt-readonly button[onclick*="openEditModal"] {
+      display: none !important;
+    }
+  `;
+  document.head.appendChild(style);
+  const badge = document.getElementById('mgmtViewerBadge');
+  if (badge) {
+    badge.classList.remove('flex', 'inline-flex');
+    badge.classList.add('hidden');
+  }
+}
     }
 
     function getActorLabel() {
