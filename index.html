@@ -2597,6 +2597,200 @@ renderMetaWeeklySummary(filtered);
     } else {
       updateCloudBadge('LOCAL');
     }
+	let activeRevisionRecordId = null;
+const META_REVISION_STORAGE_KEY = 'memo_tagih_meta_revisions_v1';
+
+function isMgmtReadOnlyMode() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('view') === 'mgmt';
+}
+
+function loadLocalMetaRevisions() {
+  try {
+    return JSON.parse(localStorage.getItem(META_REVISION_STORAGE_KEY) || '[]');
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveLocalMetaRevisions(list) {
+  localStorage.setItem(META_REVISION_STORAGE_KEY, JSON.stringify(list));
+}
+
+function getUpcomingMetaReminders(items, currentWeekKey) {
+  const yr = document.getElementById('filterYear')?.value || '2026';
+  return (items || []).filter(r => {
+    const wk = normalizePlanWeekKey(r, yr);
+    const planAmt = Number(r.planAmount || 0);
+    const issued = Number(r.actualMemo || 0);
+    return wk && currentWeekKey && wk === currentWeekKey && planAmt > 0 && issued < planAmt;
+  });
+}
+
+function getMissedMetaTargets(items, currentWeekKey) {
+  const yr = document.getElementById('filterYear')?.value || '2026';
+  return (items || []).filter(r => {
+    const wk = normalizePlanWeekKey(r, yr);
+    const planAmt = Number(r.planAmount || 0);
+    const issued = Number(r.actualMemo || 0);
+    return wk && currentWeekKey && wk < currentWeekKey && planAmt > 0 && issued < planAmt;
+  });
+}
+
+function renderMetaNotifications(items) {
+  const box = document.getElementById('metaOverdueBanner');
+  if (!box) return;
+
+  const currentWeek = getIsoWeekKey(new Date().toISOString().slice(0, 10));
+  const dueSoon = getUpcomingMetaReminders(items, currentWeek);
+  const missed = getMissedMetaTargets(items, currentWeek);
+  const readOnly = isMgmtReadOnlyMode();
+
+  if (!dueSoon.length && !missed.length) {
+    box.className = 'hidden';
+    box.innerHTML = '';
+    return;
+  }
+
+  const missedGap = missed.reduce((s, r) => s + Math.max(0, Number(r.planAmount || 0) - Number(r.actualMemo || 0)), 0);
+  const dueGap = dueSoon.reduce((s, r) => s + Math.max(0, Number(r.planAmount || 0) - Number(r.actualMemo || 0)), 0);
+
+  const actionBtn = readOnly
+    ? `<span class="text-[11px] font-semibold text-slate-600 bg-white/80 border border-slate-300 px-2.5 py-1 rounded-lg">Mode Read-Only</span>`
+    : (missed.length
+        ? `<button type="button" onclick="openMetaRevisionModal('${missed[0].id}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Revisi Target Terlewat</button>`
+        : '');
+
+  box.className = 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 mb-4';
+  box.innerHTML = `
+    <div class="text-xs text-slate-800 space-y-0.5">
+      ${dueSoon.length ? `<div><span class="font-bold text-amber-800">Pengingat Minggu Ini (${currentWeek}):</span> ${dueSoon.length} jadwal belum terbit penuh (sisa ${fmtRp(dueGap)}).</div>` : ''}
+      ${missed.length ? `<div><span class="font-bold text-rose-700">Target Terlewat (&lt; ${currentWeek}):</span> ${missed.length} jadwal belum tercapai (sisa ${fmtRp(missedGap)}). Riwayat target awal tetap disimpan.</div>` : ''}
+    </div>
+    ${actionBtn}
+  `;
+}
+
+function openMetaRevisionModal(recordId) {
+  if (isMgmtReadOnlyMode()) return;
+  const rec = (appState.records || []).find(r => String(r.id) === String(recordId));
+  if (!rec) return;
+
+  const yr = document.getElementById('filterYear')?.value || '2026';
+  const curWeek = normalizePlanWeekKey(rec, yr) || '-';
+  const initWeek = rec.initial_meta_week_iso || curWeek;
+  const initAmt = Number(rec.initialPlanAmount ?? rec.planAmount ?? 0);
+  const curAmt = Number(rec.planAmount || 0);
+  const issued = Number(rec.actualMemo || 0);
+
+  activeRevisionRecordId = rec.id;
+  document.getElementById('revMetaContext').textContent = `${rec.noPo || rec.id} • ${rec.customer || '-'} • ${rec.project || '-'}`;
+  document.getElementById('revInitialInfo').textContent = `${initWeek} (${fmtRp(initAmt)})`;
+  document.getElementById('revCurrentInfo').textContent = `${curWeek} (${fmtRp(curAmt)})`;
+  document.getElementById('revIssuedInfo').textContent = fmtRp(issued);
+
+  const nextWeekMatch = /^(\d{4})-W(\d{2})$/.exec(curWeek);
+  const suggestedWeek = nextWeekMatch
+    ? `${nextWeekMatch[1]}-W${String(Math.min(52, Number(nextWeekMatch[2]) + 1)).padStart(2, '0')}`
+    : curWeek;
+
+  document.getElementById('revNewWeek').value = suggestedWeek;
+  document.getElementById('revNewAmount').value = Math.max(0, curAmt - issued);
+  document.getElementById('revReason').value = '';
+
+  const modal = document.getElementById('metaRevisionModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeMetaRevisionModal() {
+  activeRevisionRecordId = null;
+  const modal = document.getElementById('metaRevisionModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+async function syncMetaRevisionToSheet(revisionEntry, updatedRecord) {
+  if (!window.APPS_SCRIPT_URL) return;
+  try {
+    await fetch(window.APPS_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'appendMetaRevision',
+        revision: revisionEntry,
+        recordUpdate: {
+          id: updatedRecord.id,
+          planAmount: updatedRecord.planAmount,
+          planWeek: updatedRecord.planWeek,
+          meta_week_iso: updatedRecord.meta_week_iso,
+          initial_meta_week_iso: updatedRecord.initial_meta_week_iso,
+          initial_plan_amount: updatedRecord.initialPlanAmount,
+          revision_count: updatedRecord.revisionCount,
+          last_revision_note: updatedRecord.lastRevisionNote
+        }
+      })
+    });
+  } catch (err) {
+    console.warn('Gagal sinkron revisi ke Sheet, tersimpan di cache lokal:', err);
+  }
+}
+
+async function submitMetaRevision() {
+  if (isMgmtReadOnlyMode() || !activeRevisionRecordId) return;
+  const rec = (appState.records || []).find(r => String(r.id) === String(activeRevisionRecordId));
+  if (!rec) return;
+
+  const newWeek = String(document.getElementById('revNewWeek').value || '').trim();
+  const newAmount = Number(document.getElementById('revNewAmount').value || 0);
+  const reason = String(document.getElementById('revReason').value || '').trim();
+
+  if (!/^\d{4}-W\d{2}$/.test(newWeek)) {
+    alert('Format Week Target Baru harus ISO, contoh: 2026-W02');
+    return;
+  }
+  if (!reason) {
+    alert('Alasan tidak tercapai wajib diisi agar audit history jelas.');
+    return;
+  }
+
+  const yr = document.getElementById('filterYear')?.value || '2026';
+  const oldWeek = normalizePlanWeekKey(rec, yr) || '-';
+  const oldAmount = Number(rec.planAmount || 0);
+
+  if (rec.initialPlanAmount === undefined) rec.initialPlanAmount = oldAmount;
+  if (!rec.initial_meta_week_iso) rec.initial_meta_week_iso = oldWeek;
+
+  const revisionEntry = {
+    timestamp: new Date().toISOString(),
+    recordId: rec.id,
+    noPo: rec.noPo || '',
+    project: rec.project || '',
+    fromWeek: oldWeek,
+    toWeek: newWeek,
+    oldAmount,
+    newAmount,
+    issuedAtRevision: Number(rec.actualMemo || 0),
+    reason,
+    updatedBy: 'Admin Operasional'
+  };
+
+  rec.planAmount = newAmount;
+  rec.planWeek = newWeek.split('-')[1];
+  rec.meta_week_iso = newWeek;
+  rec.revisionCount = Number(rec.revisionCount || 0) + 1;
+  rec.lastRevisionNote = `${oldWeek} -> ${newWeek}: ${reason}`;
+
+  const history = loadLocalMetaRevisions();
+  history.push(revisionEntry);
+  saveLocalMetaRevisions(history);
+
+  await syncMetaRevisionToSheet(revisionEntry, rec);
+
+  closeMetaRevisionModal();
+  renderAll();
+}
   </script>
 </body>
 </html>
