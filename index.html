@@ -1235,12 +1235,12 @@ const yr = document.getElementById('filterYear')?.value || '2026';
         const wk = normalizePlanWeekKey(r, yr) || 'Tanpa Week';
         const amt = Number(r.planAmount || 0);
         const issued = Number(r.actualMemo || 0);
-        const invPlan = Number(r.invoice_plan_amount ?? r.actualInvoice ?? issued);
+        
 
         const cur = grouped.get(wk) || { week: wk, target: 0, issued: 0, invoice: 0, count: 0 };
         cur.target += amt;
         cur.issued += issued;
-        cur.invoice += invPlan;
+        
         cur.count += 1;
         grouped.set(wk, cur);
       }
@@ -1257,7 +1257,7 @@ const yr = document.getElementById('filterYear')?.value || '2026';
       setText('kpiWeekIssued', fmtShort(focus.issued));
       setText('kpiWeekIssuedPct', `${pct}% tercapai`);
       setText('kpiWeekRemaining', fmtShort(remaining));
-      setText('kpiWeekInvoice', fmtShort(focus.invoice));
+      
 
    const visibleRows = (sel && sel.value !== 'ALL')
     ? rows.filter(x => x.week === selectedWeek)
@@ -1272,11 +1272,11 @@ const yr = document.getElementById('filterYear')?.value || '2026';
             <td class="py-2 px-3 text-right text-slate-900">${fmtRp(r.target)}</td>
             <td class="py-2 px-3 text-right text-emerald-700">${fmtRp(r.issued)}</td>
             <td class="py-2 px-3 text-right text-amber-700">${fmtRp(rem)}</td>
-            <td class="py-2 px-3 text-right text-blue-700">${fmtRp(r.invoice)}</td>
+            
             <td class="py-2 pl-3 text-center text-slate-600">${r.count}</td>
           </tr>
         `;
-      }).join('') || `<tr><td colspan="6" class="py-3 text-center text-slate-400">Belum ada jadwal mingguan</td></tr>`;
+      }).join('') || `<tr><td colspan="5" class="py-3 text-center text-slate-400">Belum ada jadwal mingguan</td></tr>`;
     }
     function renderAll() {
       const filtered = getFilteredRecords();
