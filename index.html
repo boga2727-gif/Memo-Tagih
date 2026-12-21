@@ -1259,7 +1259,11 @@ const yr = document.getElementById('filterYear')?.value || '2026';
       setText('kpiWeekRemaining', fmtShort(remaining));
       setText('kpiWeekInvoice', fmtShort(focus.invoice));
 
-      tbody.innerHTML = rows.map(r => {
+   const visibleRows = (sel && sel.value !== 'ALL')
+    ? rows.filter(x => x.week === selectedWeek)
+    : rows;
+
+  tbody.innerHTML = visibleRows.map(r => {
         const rem = Math.max(0, r.target - r.issued);
         const activeRow = r.week === focus.week ? 'bg-indigo-50/70 font-semibold' : '';
         return `
