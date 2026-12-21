@@ -1246,7 +1246,15 @@ const yr = document.getElementById('filterYear')?.value || '2026';
       }
 
       const rows = Array.from(grouped.values()).sort((a, b) => a.week.localeCompare(b.week));
-      const focus = rows.find(x => x.week === selectedWeek) || rows[0] || { week: '-', target: 0, issued: 0, invoice: 0, count: 0 };
+      const isAllWeek = !sel || sel.value === 'ALL';
+const focus = isAllWeek
+  ? rows.reduce((acc, r) => {
+      acc.target += r.target;
+      acc.issued += r.issued;
+      acc.count += r.count;
+      return acc;
+    }, { week: 'Semua Week', target: 0, issued: 0, count: 0 })
+  : (rows.find(x => x.week === selectedWeek) || { week: selectedWeek, target: 0, issued: 0, count: 0 });
       const remaining = Math.max(0, focus.target - focus.issued);
       const pct = focus.target > 0 ? Math.round((focus.issued / focus.target) * 100) : 0;
 
