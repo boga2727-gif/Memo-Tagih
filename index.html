@@ -1193,15 +1193,28 @@ function getIsoWeekKey(dateInput) {
       const week = Math.ceil((((utc - yearStart) / 86400000) + 1) / 7);
       return `${utc.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
     }
-
+function normalizePlanWeekKey(r, fallbackYear = '2026') {
+  if (!r) return '';
+  if (r.meta_week_iso) return String(r.meta_week_iso).trim();
+  const rawWeek = String(r.planWeek ?? r.plan_week ?? '').trim();
+  const yr = String(r.planYear ?? r.plan_year ?? fallbackYear ?? '2026').trim();
+  if (/^\d{4}-W\d{1,2}$/i.test(rawWeek)) {
+    const [y, w] = rawWeek.split('-W');
+    return `${y}-W${String(w).padStart(2, '0')}`;
+  }
+  const m = rawWeek.match(/^W?(\d{1,2})$/i);
+  if (m) return `${yr}-W${String(m[1]).padStart(2, '0')}`;
+  return getIsoWeekKey(r.target_meta_date || r.planDate || r.tanggal);
+}
     function syncMetaWeekFilterOptions(items) {
       const sel = document.getElementById('filterMetaWeek');
       if (!sel) return;
       const prev = sel.value || 'ALL';
       const currentWeek = getIsoWeekKey(new Date().toISOString().slice(0, 10));
-      const weeks = Array.from(new Set(
-        (items || []).map(r => r.meta_week_iso || getIsoWeekKey(r.target_meta_date || r.planDate || r.planPeriod || r.tanggal)).filter(Boolean)
-      )).sort();
+      const yr = document.getElementById('filterYear')?.value || '2026';
+  const weeks = Array.from(new Set(
+    (items || []).map(r => normalizePlanWeekKey(r, yr)).filter(Boolean)
+  )).sort();
 
       sel.innerHTML =
         `<option value="ALL">Semua Week META</option>` +
@@ -1220,13 +1233,13 @@ function getIsoWeekKey(dateInput) {
       const sel = document.getElementById('filterMetaWeek');
       const currentWeek = getIsoWeekKey(new Date().toISOString().slice(0, 10));
       const selectedWeek = sel && sel.value !== 'ALL' ? (sel.value === 'CURRENT' ? currentWeek : sel.value) : currentWeek;
-
+const yr = document.getElementById('filterYear')?.value || '2026';
       const grouped = new Map();
       for (const r of (items || [])) {
-        const wk = r.meta_week_iso || getIsoWeekKey(r.target_meta_date || r.planDate || r.planPeriod || r.tanggal) || 'Tanpa Week';
+        const wk = normalizePlanWeekKey(r, yr) || 'Tanpa Week';
         const amt = Number(r.planAmount || 0);
         const issued = Number(r.actualMemo || 0);
-        const invPlan = Number(r.invoice_plan_amount ?? issued);
+        const invPlan = Number(r.invoice_plan_amount ?? r.actualInvoice ?? issued);
 
         const cur = grouped.get(wk) || { week: wk, target: 0, issued: 0, invoice: 0, count: 0 };
         cur.target += amt;
