@@ -2803,11 +2803,20 @@ async function submitMetaRevision() {
       <button type="button" onclick="closeMetaRevisionModal()" class="text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
     </div>
 
-    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
-      <div>Target Awal: <span id="revInitialInfo" class="font-semibold text-slate-800">-</span></div>
-      <div>Target Aktif Saat Ini: <span id="revCurrentInfo" class="font-semibold text-slate-800">-</span></div>
-      <div>Realisasi META Terbit: <span id="revIssuedInfo" class="font-semibold text-emerald-700">-</span></div>
-    </div>
+   <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs">
+  <div>
+    <div class="text-[11px] text-slate-500">Target Awal</div>
+    <div id="revInitialInfo" class="font-semibold text-slate-800 break-words">-</div>
+  </div>
+  <div>
+    <div class="text-[11px] text-slate-500">Target Aktif</div>
+    <div id="revCurrentInfo" class="font-semibold text-slate-800 break-words">-</div>
+  </div>
+  <div>
+    <div class="text-[11px] text-slate-500">Realisasi Terbit</div>
+    <div id="revIssuedInfo" class="font-semibold text-emerald-700 break-words">-</div>
+  </div>
+</div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
       <label class="space-y-1">
