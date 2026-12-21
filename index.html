@@ -1298,6 +1298,7 @@ const focus = isAllWeek
     }
     function renderAll() {
       const filtered = getFilteredRecords();
+	  renderMetaNotifications(filtered);
       document.getElementById('dataSourceBadge').textContent = `${appState.sourceLabel} | ${filtered.length} Jadwal Ditampilkan`;
 
       const totalPlan = filtered.reduce((s, r) => s + r.planAmount, 0);
