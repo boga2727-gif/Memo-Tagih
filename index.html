@@ -178,10 +178,10 @@
             <option value="CURRENT">Minggu Ini (Aktif)</option>
   
         </select>
-		<select id="filterMetaStatus" onchange="renderAll()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-white">
-  <option value="ALL">Semua Status META</option>
-  <option value="ISSUED">Sudah Terbit META</option>
-  <option value="PENDING">Akan di-META-kan (Sisa)</option>
+<select id="filterMetaStatus" onchange="renderAll()" class="text-xs font-medium bg-white text-slate-800 border border-slate-300 rounded-lg px-3 py-2">
+  <option value="ALL" class="text-slate-900 bg-white">Semua Status META</option>
+  <option value="ISSUED" class="text-slate-900 bg-white">Sudah Terbit META</option>
+  <option value="PENDING" class="text-slate-900 bg-white">Akan di-META-kan (Sisa)</option>
 </select>
         <input type="text" id="searchInput" oninput="renderAll()" placeholder="Cari Customer / No PO / Project..." class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
       </div>
