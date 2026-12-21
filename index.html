@@ -21,157 +21,122 @@
       body { background: #ffffff; }
       .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
     }
-    /* 1. Samakan tinggi dropdown Role dengan tombol header lain */
-select[id*="role" i],
-select[name*="role" i],
-header select,
-.header-controls select {
-  height: 40px;
-  min-height: 40px;
-  line-height: 1.25;
-  box-sizing: border-box;
-}
-    
-/* 2. Posisi & jarak tab 1, 2, 3, dan 4 simetris kiri-kanan */
-.tab-nav,
-.tabs-bar,
-[role="tablist"] {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  width: 100%;
-  align-items: stretch;
-}
-.tab-nav > button,
-.tabs-bar > button,
-[role="tab"] {
-  width: 100%;
-  justify-content: center;
-  text-align: center;
-  white-space: nowrap;
-}
-/* 3. Sticky header khusus tabel / blok Top 10 rencana penagihan */
-.top10-table thead th,
-[data-section*="top10" i] thead th,
-[id*="top10" i] thead th {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background-color: #ffffff;
-  box-shadow: inset 0 -1px 0 #e2e8f0;
-}
-.top10-sticky-header,
-[data-section*="top10" i] .sticky-top,
-[id*="top10" i] .sticky-top {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background-color: #ffffff;
-}
-/* Standar kontrol header: tinggi, huruf, dan warna seragam */
-header .flex.items-center.gap-2 > select,
-header .flex.items-center.gap-2 > button,
-header select,
-header button {
-  height: 40px;
-  min-height: 40px;
-  font-size: 13px;
-  line-height: 1.25;
-  border-radius: 8px;
-  box-sizing: border-box;
-}
+	/* Samakan tinggi & perataan seluruh tombol header termasuk Role */
+  header .header-role-box,
+  header .header-btn,
+  header select,
+  header button,
+  header > div > div:last-child > div,
+  header > div > div:last-child > button,
+  .header-controls select,
+  .header-controls button,
+  select[id*="role" i],
+  select[name*="role" i] {
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    font-size: 13px !important;
+    line-height: 1 !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
 
-/* Baris filter: tinggi & lebar kotak rata serta simetris */
-.grid.grid-cols-1.md\:grid-cols-4 select,
-.grid.grid-cols-1.md\:grid-cols-4 input[type="text"],
-.grid.grid-cols-1.md\:grid-cols-4 input[type="search"] {
-  height: 40px;
-  min-height: 40px;
-  font-size: 13px;
-  line-height: 1.25;
-  border-radius: 8px;
-  box-sizing: border-box;
-}
+  /* Pastikan dropdown di dalam kotak Role tidak mendorong tinggi kotak */
+  header .header-role-box select,
+  header select[id*="role" i] {
+    height: 38px !important;
+    min-height: 38px !important;
+    border: none !important;
+    background: transparent !important;
+  }
+  /* Kunci tinggi, padding, dan perataan Import Excel agar sama persis dengan tombol header lain */
+  header label[for*="excel" i],
+  header label:has(input[type="file"]),
+  header button[onclick*="Excel" i],
+  header button[id*="excel" i],
+  header .header-btn,
+  header .header-role-box {
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    vertical-align: middle !important;
+  }
 
-/* Tab 1-4: simetris kiri-kanan, ukuran huruf & tinggi sama */
-.flex.flex-wrap.gap-2.mb-4 > button,
-.grid.grid-cols-4.gap-3 > button {
-  height: 42px;
-  min-height: 42px;
-  font-size: 13px;
-  font-weight: 600;
-  border-radius: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
+  header label input[type="file"] {
+    display: none !important;
+  }
   </style>
 </head>
 <body class="min-h-screen pb-12">
 
   <!-- Top Navigation Bar -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800 shadow-sm">
-    <div id="headerInner" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4 transition-all">
-      <div class="flex items-center gap-3">
-        <div ondblclick="openCloudConfigModal()" class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg tracking-tight cursor-pointer select-none" title="Executive Billing & Memo Tagih Control">MT</div>
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold leading-tight">Executive Billing & Memo Tagih Control</h1>
-            <span id="versionBadge" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-cyan-300">v9 Cloud &amp; Mgmt View</span>
-          </div>
-          <p class="text-xs text-slate-400">Operation Control: Monitoring BAST, DP, Retensi & Target Terbit Memo Tagih</p>
-        </div>
+    <div id="headerInner" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 transition-all">
+  <div class="flex items-center gap-3 min-w-0">
+    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg tracking-tight shrink-0">MT</div>
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-base sm:text-lg font-bold leading-tight truncate">Executive Billing &amp; Memo Tagih Control</h1>
+        <span id="versionBadge" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-cyan-300 shrink-0">v9 Cloud &amp; Mgmt View</span>
       </div>
-
-      <div class="flex flex-wrap items-center gap-2 no-print">
-        <!-- Role Selector untuk Admin PS / Admin MS / All -->
-        <div id="mgmtViewerBadge" class="hidden items-center gap-1.5 bg-indigo-950/90 border border-indigo-400/40 rounded-lg px-3 py-1.5 text-xs font-bold text-indigo-200">
-          <span>👁️ Mode Manajemen (Read-Only)</span>
-        </div>
-        <div id="roleSelectorBox" class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2 py-1">
-          <span class="text-[10px] text-slate-400 mr-1.5 font-semibold">Role:</span>
-          <select id="activeUserRole" onchange="applyUserRole()" class="bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer">
-            <option value="ALL" class="bg-slate-900 text-white">Executive / All Admin</option>
-            <option value="PS" class="bg-slate-900 text-blue-300">Admin Project Solution (PS)</option>
-            <option value="MS" class="bg-slate-900 text-indigo-300">Admin Manage Service (MS)</option>
-          </select>
-        </div>
-
-        <button onclick="openCloudConfigModal()" id="btnCloudStatus" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-700 transition items-center gap-1.5" title="Konfigurasi Google Sheets Web App URL">
-          <span id="cloudDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="cloudStatusLabel">Mode Lokal</span>
-        </button>
-
-        <button onclick="syncFromCloud(true)" id="btnRefreshCloud" class="hidden bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold px-2.5 py-2 rounded-lg transition" title="Tarik data terbaru dari Google Sheets">
-          ↻ Sync
-        </button>
-
-        <label id="btnImportExcel" class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-          <span>Import Excel</span>
-          <input type="file" id="excelUpload" accept=".xlsx,.xls" class="hidden" />
-        </label>
-
-        <button id="btnHeaderNewPo" onclick="openNewPoModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
-          <span>+ Input PO / MS</span>
-        </button>
-
-        <button onclick="toggleFullscreenMode()" id="btnFullscreen" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm" title="Perluas layar penuh interaktif">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
-          <span id="btnFullscreenLabel">Layar Penuh</span>
-        </button>
-
-        <button id="btnHeaderBackup" onclick="exportJsonBackup()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-700 transition">
-          Backup
-        </button>
-        <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-700 transition">
-          Cetak
-        </button>
-      </div>
+      <p class="text-xs text-slate-400 truncate">Operation Control: Monitoring BAST, DP, Retensi &amp; Target Terbit Memo Tagih</p>
     </div>
-  </header>
+  </div>
 
+  <div class="flex flex-wrap items-center gap-1.5 no-print">
+    <div id="mgmtViewerBadge" class="hidden items-center gap-1.5 bg-indigo-950/90 border border-indigo-400/40 rounded-lg px-2.5 h-[36px] text-xs font-bold text-indigo-200 whitespace-nowrap">
+      <span>Mode Manajemen (Read-Only)</span>
+    </div>
+    <div id="roleSelectorBox" class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2 h-[36px] whitespace-nowrap">
+      <span class="text-[10px] text-slate-400 mr-1 font-semibold">Role:</span>
+      <select id="activeUserRole" onchange="applyUserRole()" class="bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer">
+        <option value="ALL" class="bg-slate-900 text-white">Executive</option>
+        <option value="PS" class="bg-slate-900 text-blue-300">Admin PS</option>
+        <option value="MS" class="bg-slate-900 text-indigo-300">Admin MS</option>
+      </select>
+    </div>
+    <button onclick="openCloudConfigModal()" id="btnCloudStatus" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 h-[36px] rounded-lg border border-slate-700 transition flex items-center gap-1.5 whitespace-nowrap" title="Konfigurasi Google Sheets Web App URL">
+      <span id="cloudDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+      <span id="cloudStatusLabel">Mode Lokal</span>
+    </button>
+    <button onclick="syncFromCloud(true)" id="btnRefreshCloud" class="hidden bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition items-center justify-center whitespace-nowrap" title="Tarik data terbaru dari Google Sheets">
+      ↻ Sync
+    </button>
+    <label id="btnImportExcel" class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+      <span>Import Excel</span>
+      <input type="file" id="excelUpload" accept=".xlsx,.xls" class="hidden" />
+    </label>
+    <button id="btnHeaderNewPo" onclick="openNewPoModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+      <span>+ Input PO / MS</span>
+    </button>
+    <button onclick="toggleFullscreenMode()" id="btnFullscreen" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap" title="Perluas layar penuh interaktif">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+      <span id="btnFullscreenLabel">Layar Penuh</span>
+    </button>
+    <button id="btnHeaderBackup" onclick="exportJsonBackup()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap">
+      Backup
+    </button>
+    <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap">
+      Cetak
+    </button>
+  </div>
+</div>
   <main id="mainContainer" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 transition-all">
 
     <!-- Data Source Banner & Filters -->
@@ -207,6 +172,11 @@ header button {
           <option value="November">November</option>
           <option value="December">December</option>
           <option value="Belum Dijadwalkan">Belum Dijadwalkan (Jeda BAST)</option>
+		  </select>
+		  <select id="filterMetaWeek" onchange="renderAll()" class="text-xs font-bold bg-indigo-50 border border-indigo-300 rounded-lg px-3 py-2 text-indigo-900">
+            <option value="ALL">Semua Week META</option>
+            <option value="CURRENT">Minggu Ini (Aktif)</option>
+  
         </select>
         <input type="text" id="searchInput" oninput="renderAll()" placeholder="Cari Customer / No PO / Project..." class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
       </div>
@@ -252,7 +222,54 @@ header button {
         <div id="kpiLagBadge" class="text-[11px] text-indigo-700 font-medium mt-2">0 jadwal MS rilis lintas bulan</div>
       </div>
     </section>
+<section id="metaWeeklyCard" class="card p-4 space-y-3 no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Jadwal &amp; Target Mingguan Memo Tagih (META)</h2>
+            <p class="text-xs text-slate-500">Acuan estimasi masuk META per minggu dan dasar penjadwalan invoice keuangan</p>
+          </div>
+          <span id="metaActiveWeekBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Week Aktif: -</span>
+        </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div class="text-[11px] font-semibold text-slate-500">TARGET META MINGGU INI</div>
+            <div id="kpiWeekTarget" class="text-lg font-extrabold text-slate-900 mt-0.5">Rp 0</div>
+            <div id="kpiWeekCount" class="text-[11px] text-slate-500 mt-0.5">0 jadwal termin</div>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+            <div class="text-[11px] font-semibold text-emerald-700">SUDAH TERBIT META</div>
+            <div id="kpiWeekIssued" class="text-lg font-extrabold text-emerald-700 mt-0.5">Rp 0</div>
+            <div id="kpiWeekIssuedPct" class="text-[11px] text-emerald-700/80 mt-0.5">0% tercapai</div>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+            <div class="text-[11px] font-semibold text-amber-700">SISA TARGET MINGGU INI</div>
+            <div id="kpiWeekRemaining" class="text-lg font-extrabold text-amber-700 mt-0.5">Rp 0</div>
+            <div id="kpiWeekRemainingNote" class="text-[11px] text-amber-700/80 mt-0.5">Perlu kawalan PS / MS</div>
+          </div>
+          <div class="rounded-xl border border-blue-200 bg-blue-50/60 p-3">
+            <div class="text-[11px] font-semibold text-blue-700">JADWAL INVOICE TURUNAN</div>
+            <div id="kpiWeekInvoice" class="text-lg font-extrabold text-blue-700 mt-0.5">Rp 0</div>
+            <div id="kpiWeekInvoiceNote" class="text-[11px] text-blue-700/80 mt-0.5">Siap dijadwalkan keuangan</div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-left text-slate-500">
+                <th class="py-2 pr-3">Week</th>
+                <th class="py-2 px-3 text-right">Target META</th>
+                <th class="py-2 px-3 text-right">Sudah Terbit</th>
+                <th class="py-2 px-3 text-right">Sisa</th>
+                <th class="py-2 px-3 text-right">Jadwal Invoice</th>
+                <th class="py-2 pl-3 text-center">Jumlah</th>
+              </tr>
+            </thead>
+            <tbody id="metaWeeklyTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
     <!-- Navigation Tabs -->
     <div class="flex flex-wrap gap-2 no-print">
       <button onclick="switchTab('exec')" id="tab-exec" class="tab-active text-xs font-semibold px-4 py-2.5 rounded-lg transition">
@@ -1165,7 +1182,89 @@ header button {
         return true;
       });
     }
+function getIsoWeekKey(dateInput) {
+      if (!dateInput) return '';
+      const d = new Date(String(dateInput).slice(0, 10) + 'T00:00:00');
+      if (isNaN(d)) return '';
+      const utc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const day = utc.getUTCDay() || 7;
+      utc.setUTCDate(utc.getUTCDate() + 4 - day);
+      const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+      const week = Math.ceil((((utc - yearStart) / 86400000) + 1) / 7);
+      return `${utc.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+    }
 
+    function syncMetaWeekFilterOptions(items) {
+      const sel = document.getElementById('filterMetaWeek');
+      if (!sel) return;
+      const prev = sel.value || 'ALL';
+      const currentWeek = getIsoWeekKey(new Date().toISOString().slice(0, 10));
+      const weeks = Array.from(new Set(
+        (items || []).map(r => r.meta_week_iso || getIsoWeekKey(r.target_meta_date || r.planDate || r.planPeriod || r.tanggal)).filter(Boolean)
+      )).sort();
+
+      sel.innerHTML =
+        `<option value="ALL">Semua Week META</option>` +
+        (currentWeek ? `<option value="${currentWeek}">Minggu Ini (${currentWeek})</option>` : '') +
+        weeks.map(w => `<option value="${w}">${w}</option>`).join('');
+
+      if ([...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function renderMetaWeeklySummary(items) {
+      const tbody = document.getElementById('metaWeeklyTableBody');
+      if (!tbody) return;
+
+      const sel = document.getElementById('filterMetaWeek');
+      const currentWeek = getIsoWeekKey(new Date().toISOString().slice(0, 10));
+      const selectedWeek = sel && sel.value !== 'ALL' ? (sel.value === 'CURRENT' ? currentWeek : sel.value) : currentWeek;
+
+      const grouped = new Map();
+      for (const r of (items || [])) {
+        const wk = r.meta_week_iso || getIsoWeekKey(r.target_meta_date || r.planDate || r.planPeriod || r.tanggal) || 'Tanpa Week';
+        const amt = Number(r.planAmount || 0);
+        const issued = Number(r.actualMemo || 0);
+        const invPlan = Number(r.invoice_plan_amount ?? issued);
+
+        const cur = grouped.get(wk) || { week: wk, target: 0, issued: 0, invoice: 0, count: 0 };
+        cur.target += amt;
+        cur.issued += issued;
+        cur.invoice += invPlan;
+        cur.count += 1;
+        grouped.set(wk, cur);
+      }
+
+      const rows = Array.from(grouped.values()).sort((a, b) => a.week.localeCompare(b.week));
+      const focus = rows.find(x => x.week === selectedWeek) || rows[0] || { week: '-', target: 0, issued: 0, invoice: 0, count: 0 };
+      const remaining = Math.max(0, focus.target - focus.issued);
+      const pct = focus.target > 0 ? Math.round((focus.issued / focus.target) * 100) : 0;
+
+      const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      setText('metaActiveWeekBadge', `Week Aktif: ${focus.week}`);
+      setText('kpiWeekTarget', fmtShort(focus.target));
+      setText('kpiWeekCount', `${focus.count} jadwal termin`);
+      setText('kpiWeekIssued', fmtShort(focus.issued));
+      setText('kpiWeekIssuedPct', `${pct}% tercapai`);
+      setText('kpiWeekRemaining', fmtShort(remaining));
+      setText('kpiWeekInvoice', fmtShort(focus.invoice));
+
+      tbody.innerHTML = rows.map(r => {
+        const rem = Math.max(0, r.target - r.issued);
+        const activeRow = r.week === focus.week ? 'bg-indigo-50/70 font-semibold' : '';
+        return `
+          <tr class="${activeRow}">
+            <td class="py-2 pr-3 text-slate-800">${r.week}</td>
+            <td class="py-2 px-3 text-right text-slate-900">${fmtRp(r.target)}</td>
+            <td class="py-2 px-3 text-right text-emerald-700">${fmtRp(r.issued)}</td>
+            <td class="py-2 px-3 text-right text-amber-700">${fmtRp(rem)}</td>
+            <td class="py-2 px-3 text-right text-blue-700">${fmtRp(r.invoice)}</td>
+            <td class="py-2 pl-3 text-center text-slate-600">${r.count}</td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="6" class="py-3 text-center text-slate-400">Belum ada jadwal mingguan</td></tr>`;
+    }
     function renderAll() {
       const filtered = getFilteredRecords();
       document.getElementById('dataSourceBadge').textContent = `${appState.sourceLabel} | ${filtered.length} Jadwal Ditampilkan`;
@@ -1203,6 +1302,8 @@ header button {
       renderPoMultiTermin(filtered);
       renderMsHandover(filtered);
       renderLedger(filtered);
+	  syncMetaWeekFilterOptions(filtered);
+renderMetaWeeklySummary(filtered);
     }
 
     function renderCharts(records) {
@@ -1361,6 +1462,7 @@ header button {
         if (pendingAmt > 0) {
           const mIdx = MONTHS.indexOf(item.planPeriod);
           if (item.planPeriod === 'December') hasDueThisMonth = true;
+          // Months Jan..Nov (0..10) in 2026 are already past December
           if (mIdx >= 0 && mIdx < CURRENT_MONTH_IDX && !item.notes.toLowerCase().includes('januari') && !item.notes.toLowerCase().includes('retensi')) {
             hasOverdueTerm = true;
           }
@@ -1442,6 +1544,7 @@ header button {
         return g;
       });
 
+      // Compute 4 Executive KPI Cards for PO
       const totalPoCount = allGroups.length;
       const totalPoVal = allGroups.reduce((s, g) => s + g.totPlan, 0);
       const totalPoIssued = allGroups.reduce((s, g) => s + g.totAct, 0);
@@ -1492,6 +1595,7 @@ header button {
         </div>
       `;
 
+      // Calculate Subtotals per Quick Filter Category
       const grpEsc = allGroups.filter(g => g.risk.status === 'ESCALATION');
       const grpDue = allGroups.filter(g => g.risk.status === 'DUE_NOW');
       const grpPen = allGroups.filter(g => g.risk.status === 'PENDING');
@@ -1548,6 +1652,7 @@ header button {
       if (selLabelEl) selLabelEl.innerHTML = `<b>${labelMap[currentPoQuickFilter] || ''}</b> — Diurutkan berdasarkan prioritas risiko & nilai PO`;
       if (clearBtnEl) clearBtnEl.classList.remove('hidden');
 
+      // Filter & Sort by Risk Priority then Value
       const filteredGroups = allGroups
         .filter(g => currentPoQuickFilter === 'ALL' || g.risk.status === currentPoQuickFilter)
         .sort((a, b) => a.risk.priority - b.risk.priority || b.totPlan - a.totPlan);
@@ -1576,6 +1681,7 @@ header button {
           }
         }
 
+        // Segmented Horizontal Progress Bar
         const segBarHtml = g.items.map(item => {
           const sharePct = g.totPlan > 0 ? Math.max(8, (item.planAmount / g.totPlan) * 100) : (100 / g.items.length);
           const isDone = item.actualMemo >= item.planAmount && item.planAmount > 0;
@@ -1591,6 +1697,7 @@ header button {
           return `<div style="width:${sharePct}%" class="${barColor} h-2.5 first:rounded-l-full last:rounded-r-full border-r border-white last:border-r-0" title="${item.milestone}: ${fmtRp(item.planAmount)}"></div>`;
         }).join('');
 
+        // Horizontal Milestone Stepper Nodes
         const stepperHtml = g.items.map((item, idx) => {
           const isDone = item.actualMemo >= item.planAmount && item.planAmount > 0;
           const isPartial = item.actualMemo > 0 && item.actualMemo < item.planAmount;
@@ -1643,6 +1750,7 @@ header button {
 
         return `
           <div class="card p-5 ${g.risk.borderClass}">
+            <!-- Top Row: Executive Identity & Financial Summary -->
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
@@ -1667,6 +1775,7 @@ header button {
               </div>
             </div>
 
+            <!-- Middle Row: Segmented Billing Progress Bar -->
             <div class="mt-3.5">
               <div class="flex justify-between text-[10px] font-semibold text-slate-500 mb-1">
                 <span>Alur Penagihan (${g.items.length} Tahapan)</span>
@@ -1677,6 +1786,7 @@ header button {
               </div>
             </div>
 
+            <!-- Bottom Row: Horizontal Milestone Stepper -->
             <div class="mt-3.5 flex flex-wrap lg:flex-nowrap items-stretch gap-2.5 overflow-x-auto pb-1">
               ${stepperHtml}
             </div>
@@ -1719,6 +1829,7 @@ header button {
         </div>
       `;
 
+      // Group across allMsRecs (filtered by search/period mode) so 2026 vs 2027+ split is visible side by side
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
       const baseMsForTable = allMsRecs.filter(r => {
         if (!matchesPoTimeFilter(r, msPeriodMode, msYearVal, msMonthVal)) return false;
@@ -2207,9 +2318,10 @@ header button {
 
 
     // =========================================================================
-    // GOOGLE SHEETS CLOUD SYNC & ADMIN ROLE MANAGEMENT (v9 Locked Connection)
+    // GOOGLE SHEETS CLOUD SYNC & ADMIN ROLE MANAGEMENT (v8)
     // =========================================================================
-    const DEFAULT_GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwntmbYfLrC3BXsBWRR4dkuMMWQvHFgAD1xRtRmJ2_NClMB7Ja7WyGxYKv6wA4w-Q_m/exec';
+    // Opsional: Tempelkan URL Web App (/exec) di dalam tanda kutip di bawah ini jika ingin tertanam permanen di file HTML
+    const DEFAULT_GAS_WEBAPP_URL = '';
 
     const urlParams = new URLSearchParams(window.location.search);
     const paramGasUrl = urlParams.get('gas') ? decodeURIComponent(urlParams.get('gas')) : '';
@@ -2239,30 +2351,32 @@ header button {
       inp.value = buildMgmtShareUrl();
       inp.select();
       navigator.clipboard?.writeText(inp.value);
-      alert('Link Read-Only Manajemen berhasil disalin!');
+      alert('Link Read-Only Manajemen berhasil disalin!\n\nCatatan: Pastikan file HTML ini sudah diunggah ke hosting online (misalnya Netlify Drop / GitHub Pages) sebelum link dibagikan ke Manajemen.');
     }
 
     function applyViewerRestrictions() {
-      if (!isMgmtViewer) return;
-      document.body.classList.add('mgmt-readonly');
-      const style = document.createElement('style');
-      style.textContent = `
-        body.mgmt-readonly #roleSelectorBox,
-        body.mgmt-readonly #btnImportExcel,
-        body.mgmt-readonly #btnHeaderNewPo,
-        body.mgmt-readonly #btnHeaderBackup,
-        body.mgmt-readonly button[onclick*="openNewPoModal"],
-        body.mgmt-readonly button[onclick*="openEditModal"] {
-          display: none !important;
-        }
-      `;
-      document.head.appendChild(style);
-      const badge = document.getElementById('mgmtViewerBadge');
-      if (badge) {
-        badge.classList.remove('hidden');
-        badge.classList.add('flex');
-      }
+  if (!isMgmtViewer) return;
+  document.body.classList.add('mgmt-readonly');
+  const style = document.createElement('style');
+  style.textContent = `
+    body.mgmt-readonly #mgmtViewerBadge,
+    body.mgmt-readonly #roleSelectorBox,
+    body.mgmt-readonly #btnImportExcel,
+    body.mgmt-readonly #btnHeaderNewPo,
+    body.mgmt-readonly #btnHeaderBackup,
+    body.mgmt-readonly button[onclick*="openNewPoModal"],
+    body.mgmt-readonly button[onclick*="openEditModal"] {
+      display: none !important;
     }
+  `;
+  document.head.appendChild(style);
+  const badge = document.getElementById('mgmtViewerBadge');
+  if (badge) {
+    badge.classList.remove('flex', 'inline-flex');
+    badge.classList.add('hidden');
+  }
+}
+    
 
     function getActorLabel() {
       const roleMap = { ALL: 'Executive', PS: 'Admin PS', MS: 'Admin MS' };
@@ -2337,43 +2451,36 @@ header button {
     }
 
     async function syncFromCloud(showAlert = false) {
-  if (!gasWebAppUrl) return;
-  updateCloudBadge('SYNCING', 'Mengambil Data...');
-  try {
-    const sep = gasWebAppUrl.includes('?') ? '&' : '?';
-    const url = `${gasWebAppUrl}${sep}_t=${Date.now()}`;
-    const res = await fetch(url, {
-      method: 'GET',
-      redirect: 'follow',
-      cache: 'no-store'
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Respons server tidak valid');
+      if (!gasWebAppUrl) return;
+      updateCloudBadge('SYNCING', 'Mengambil Data...');
+      try {
+        const res = await fetch(gasWebAppUrl);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Respons server tidak valid');
 
-    if (Array.isArray(json.records) && json.records.length > 0) {
-      appState.records = json.records;
-      appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (${json.records.length} Baris)`;
-    } else {
-      appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (Kosong - Siap Upload)`;
+        if (Array.isArray(json.records) && json.records.length > 0) {
+          appState.records = json.records;
+          appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (${json.records.length} Baris)`;
+        } else {
+          appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (Kosong - Siap Upload)`;
+        }
+        if (Array.isArray(json.contracts) && json.contracts.length > 0) {
+          appState.contracts = json.contracts;
+        }
+        saveState();
+        renderAll();
+        updateCloudBadge('CONNECTED', 'Google Sheets Live');
+        if (showAlert) {
+          console.log('Cloud sync selesai:', json.serverTime);
+        }
+      } catch (err) {
+        updateCloudBadge('ERROR', 'Error Sync');
+        if (showAlert) {
+          alert('Gagal terhubung ke Google Sheets: ' + err.message);
+        }
+      }
     }
-    if (Array.isArray(json.contracts) && json.contracts.length > 0) {
-      appState.contracts = json.contracts;
-    }
-    saveState();
-    renderAll();
-    updateCloudBadge('CONNECTED', 'Google Sheets Live');
-    if (showAlert) {
-      alert(`Sinkronisasi berhasil: ${json.records ? json.records.length : 0} baris data dimuat.`);
-    }
-  } catch (err) {
-    console.error('Gagal syncFromCloud:', err);
-    updateCloudBadge('LOCAL', 'Mode Lokal / Offline');
-    if (showAlert) {
-      alert(`Gagal terhubung ke Google Sheets: ${err.message || err}`);
-    }
-  }
-}      
+
     async function postToCloud(payload) {
       if (!gasWebAppUrl) return;
       updateCloudBadge('SYNCING', 'Menyimpan...');
