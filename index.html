@@ -178,6 +178,11 @@
             <option value="CURRENT">Minggu Ini (Aktif)</option>
   
         </select>
+		<select id="filterMetaStatus" onchange="renderAll()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-white">
+  <option value="ALL">Semua Status META</option>
+  <option value="ISSUED">Sudah Terbit META</option>
+  <option value="PENDING">Akan di-META-kan (Sisa)</option>
+</select>
         <input type="text" id="searchInput" oninput="renderAll()" placeholder="Cari Customer / No PO / Project..." class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
       </div>
     </div>
@@ -1164,6 +1169,7 @@
       const yearFilter = document.getElementById('filterYear') ? document.getElementById('filterYear').value : 'ALL';
       const divFilter = document.getElementById('filterDivision').value;
       const monFilter = document.getElementById('filterMonth').value;
+	  const metaStatusFilter = document.getElementById('filterMetaStatus')?.value || 'ALL';
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
 
       return appState.records.filter(r => {
@@ -1171,6 +1177,10 @@
         if (yearFilter !== 'ALL' && rYear !== yearFilter) return false;
         if (divFilter !== 'ALL' && r.division !== divFilter) return false;
         if (monFilter !== 'ALL' && r.planPeriod !== monFilter) return false;
+		const actualMemo = Number(r.actualMemo || 0);
+const planAmt = Number(r.planAmount || 0);
+if (metaStatusFilter === 'ISSUED' && !(actualMemo > 0)) return false;
+if (metaStatusFilter === 'PENDING' && !(actualMemo === 0 && planAmt > 0)) return false;
         if (q) {
           const hay = `${r.id} ${r.customer} ${r.project} ${r.noPo} ${r.poDate || ''} ${r.milestone} ${r.notes} ${rYear}`.toLowerCase();
           if (!hay.includes(q)) return false;
