@@ -2695,6 +2695,18 @@ function openMetaRevisionModal(recordId) {
     ? `${nextWeekMatch[1]}-W${String(Math.min(52, Number(nextWeekMatch[2]) + 1)).padStart(2, '0')}`
     : curWeek;
 
+  ['revNewWeek', 'revNewAmount', 'revReason'].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.disabled = false;
+  el.readOnly = false;
+  if (!el.dataset.boundGuard) {
+    el.dataset.boundGuard = '1';
+    el.addEventListener('keydown', e => e.stopPropagation(), true);
+    el.addEventListener('keypress', e => e.stopPropagation(), true);
+    el.addEventListener('beforeinput', e => e.stopPropagation(), true);
+  }
+});
   document.getElementById('revNewWeek').value = suggestedWeek;
   document.getElementById('revNewAmount').value = Math.max(0, curAmt - issued);
   document.getElementById('revReason').value = '';
