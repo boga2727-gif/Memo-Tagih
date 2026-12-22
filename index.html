@@ -2835,17 +2835,18 @@ async function submitMetaRevision() {
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
       <label class="space-y-1">
         <span class="font-semibold text-slate-700">Week Target Baru (ISO)</span>
-        <input id="revNewWeek" type="text" placeholder="2026-W02" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        <input id="revNewWeek" type="text" placeholder="2026-W02" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 bg-white caret-slate-900" />
       </label>
       <label class="space-y-1">
         <span class="font-semibold text-slate-700">Nominal Target Baru (Rp)</span>
-        <input id="revNewAmount" type="number" min="0" step="1000" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        <input id="revNewAmount" type="number" min="0" step="1000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 bg-white caret-slate-900" />
       </label>
     </div>
 
     <label class="block space-y-1 text-xs">
       <span class="font-semibold text-slate-700">Alasan Tidak Tercapai / Catatan Revisi (Wajib)</span>
-      <textarea id="revReason" rows="3" placeholder="Contoh: Menunggu BAST / revisi PO dari customer, digeser dari W01 ke W02." class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+      <textarea id="revReason" rows="3" placeholder="Contoh: Menunggu BAST / revisi PO dari customer, digeser dari W01 ke W02." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 bg-white caret-slate-900"></textarea>
+
     </label>
 
     <div class="flex items-center justify-end gap-2 pt-2">
