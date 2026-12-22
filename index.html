@@ -2722,6 +2722,7 @@ function closeMetaRevisionModal() {
   modal.classList.add('hidden');
   modal.classList.remove('flex');
 }
+window.APPS_SCRIPT_URL = window.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbwntmbYfLrC3BXsBWRR4dkuMMWQvHFgAD1xRtRmJ2NC1MB7Ja7WyGXvKv6wA4w-Qm/exec';
 
 async function syncMetaRevisionToSheet(revisionEntry, updatedRecord) {
   if (!window.APPS_SCRIPT_URL) return;
@@ -2748,7 +2749,6 @@ async function syncMetaRevisionToSheet(revisionEntry, updatedRecord) {
   } catch (err) {
     console.warn('Gagal sinkron revisi ke Sheet, tersimpan di cache lokal:', err);
   }
-
 }
 
 async function submitMetaRevision() {
