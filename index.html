@@ -2726,28 +2726,29 @@ function closeMetaRevisionModal() {
 async function syncMetaRevisionToSheet(revisionEntry, updatedRecord) {
   if (!window.APPS_SCRIPT_URL) return;
   try {
+    const rev = revisionEntry || {};
+    const rec = updatedRecord || {};
     await fetch(window.APPS_SCRIPT_URL, {
       method: 'POST',
       mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
-        action: 'appendMetaRevision',
-        revision: revisionEntry,
-        recordUpdate: {
-          id: updatedRecord.id,
-          planAmount: updatedRecord.planAmount,
-          planWeek: updatedRecord.planWeek,
-          meta_week_iso: updatedRecord.meta_week_iso,
-          initial_meta_week_iso: updatedRecord.initial_meta_week_iso,
-          initial_plan_amount: updatedRecord.initialPlanAmount,
-          revision_count: updatedRecord.revisionCount,
-          last_revision_note: updatedRecord.lastRevisionNote
-        }
+        action: 'REVISE_META_TARGET',
+        recordId: rec.id || rev.recordId || '',
+        noPo: rec.noPo || rev.noPo || '',
+        customer: rec.customer || rev.customer || '',
+        oldWeek: rev.oldWeek || rec.initial_meta_week_iso || '',
+        newWeek: rev.newWeek || rec.planWeek || '',
+        oldAmount: Number(rev.oldAmount ?? rec.initialPlanAmount ?? 0),
+        newAmount: Number(rev.newAmount ?? rec.planAmount ?? 0),
+        reason: rev.reason || rec.lastRevisionNote || '',
+        userRole: rev.userRole || rec.updatedBy || 'Admin Memo-Tagih'
       })
     });
   } catch (err) {
     console.warn('Gagal sinkron revisi ke Sheet, tersimpan di cache lokal:', err);
   }
+
 }
 
 async function submitMetaRevision() {
