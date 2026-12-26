@@ -80,7 +80,20 @@
   header label input[type="file"] {
     display: none !important;
   }
-  </style>
+  
+  body.presentation-mode #roleSelectorBox,
+  body.presentation-mode #btnCloudStatus,
+  body.presentation-mode #btnRefreshCloud,
+  body.presentation-mode #btnImportExcel,
+  body.presentation-mode #btnHeaderNewPo,
+  body.presentation-mode #btnCopyExecSummary,
+  body.presentation-mode #btnHeaderBackup,
+  body.presentation-mode button[onclick*="openNewPoModal"],
+  body.presentation-mode button[onclick*="openEditModal"],
+  body.presentation-mode button[onclick*="openMetaRevisionModal"] {
+    display: none !important;
+  }
+</style>
 </head>
 <body class="min-h-screen pb-12">
 
@@ -113,6 +126,7 @@
     <button onclick="openCloudConfigModal()" id="btnCloudStatus" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 h-[36px] rounded-lg border border-slate-700 transition flex items-center gap-1.5 whitespace-nowrap" title="Konfigurasi Google Sheets Web App URL">
       <span id="cloudDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
       <span id="cloudStatusLabel">Mode Lokal</span>
+      <span id="cloudLastSyncLabel" class="hidden text-[10px] text-cyan-300 font-normal"></span>
     </button>
     <button onclick="syncFromCloud(true)" id="btnRefreshCloud" class="hidden bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition items-center justify-center whitespace-nowrap" title="Tarik data terbaru dari Google Sheets">
       ↻ Sync
@@ -134,6 +148,9 @@
     </button>
     <button id="btnHeaderBackup" onclick="exportJsonBackup()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap">
       Backup
+    </button>
+    <button onclick="togglePresentationMode()" id="btnPresentationMode" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap" title="Mode Presentasi: sembunyikan tombol edit & kontrol">
+      Presentasi
     </button>
     <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap">
       Cetak
@@ -317,10 +334,11 @@
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
           <h3 class="text-sm font-bold text-slate-900">Rincian Retensi Project (<span id="retentionDetailYearLabel">2026</span>)</h3>
-          <p class="text-xs text-slate-500">Daftar seluruh termin retensi beserta nilai dan masa akhir retensi</p>
+          <p class="text-xs text-slate-500">Daftar seluruh termin retensi beserta nilai, aging jatuh tempo (30/60/90+ hari), dan masa akhir retensi</p>
         </div>
         <button type="button" onclick="toggleRetentionDetail()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded border border-slate-300 bg-white">Tutup ✕</button>
       </div>
+      <div id="retentionAgingGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3 text-xs"></div>
       <div class="overflow-auto max-h-96 border border-slate-200 rounded-lg bg-white">
         <table class="w-full text-left border-collapse text-xs">
           <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
@@ -2610,6 +2628,7 @@ renderAnnualPoSummary(appState.records);
         lbl.textContent = 'Mode Lokal';
         if (btnRefresh) btnRefresh.classList.add('hidden');
       }
+      renderLastSyncLabel();
     }
 
     function openCloudConfigModal() {
@@ -2672,6 +2691,7 @@ renderAnnualPoSummary(appState.records);
         }
         saveState();
         renderAll();
+        setLastSyncTimestamp();
         updateCloudBadge('CONNECTED', 'Google Sheets Live');
         if (showAlert) {
           console.log('Cloud sync selesai:', json.serverTime);
@@ -2702,6 +2722,7 @@ renderAnnualPoSummary(appState.records);
           saveState();
           renderAll();
         }
+        setLastSyncTimestamp();
         updateCloudBadge('CONNECTED', 'Tersimpan di Sheets');
       } catch (err) {
         updateCloudBadge('ERROR', 'Gagal Simpan');
@@ -3058,6 +3079,7 @@ var lastRetentionList = window.lastRetentionList || [];
     }
 
     function renderRetentionDetailTable() {
+      renderRetentionAgingSummary(lastRetentionList);
       const tbody = document.getElementById('retentionDetailBody');
       if (!tbody) return;
       if (!lastRetentionList.length) {
@@ -3287,6 +3309,96 @@ window.lastRetentionList = lastRetentionList;
           </tr>
         `;
       }).join('');
+    }
+
+
+    const LAST_SYNC_STORAGE_KEY = 'starcom_last_sync_iso';
+    let isPresentationMode = false;
+
+    function setLastSyncTimestamp() {
+      const nowIso = new Date().toISOString();
+      localStorage.setItem(LAST_SYNC_STORAGE_KEY, nowIso);
+      renderLastSyncLabel();
+    }
+
+    function renderLastSyncLabel() {
+      const el = document.getElementById('cloudLastSyncLabel');
+      if (!el) return;
+      const iso = localStorage.getItem(LAST_SYNC_STORAGE_KEY);
+      if (!iso || !gasWebAppUrl) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return;
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      el.textContent = `• ${hh}:${mm}`;
+      el.classList.remove('hidden');
+    }
+
+    function togglePresentationMode() {
+      isPresentationMode = !isPresentationMode;
+      document.body.classList.toggle('presentation-mode', isPresentationMode);
+      const btn = document.getElementById('btnPresentationMode');
+      if (btn) {
+        btn.textContent = isPresentationMode ? 'Keluar Presentasi' : 'Presentasi';
+        btn.className = isPresentationMode
+          ? 'bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition whitespace-nowrap'
+          : 'bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap';
+      }
+    }
+
+    function getRetentionAgingBucket(rec) {
+      const planAmt = Number(rec.planAmount || 0);
+      const issued = Number(rec.actualMemo || 0);
+      if (issued >= planAmt && planAmt > 0) return 'DONE';
+
+      let endIso = '';
+      if (rec.poDate && rec.poDuration) {
+        endIso = calcPoEndDate(rec.poDate, rec.poDuration, rec.poDurationUnit || 'Bulan') || '';
+      }
+      if (!endIso) {
+        const mIdx = MONTHS.indexOf(rec.planPeriod);
+        const yr = Number(rec.planYear || 2026);
+        if (mIdx >= 0) {
+          endIso = `${yr}-${String(mIdx + 1).padStart(2, '0')}-28`;
+        }
+      }
+      if (!endIso) return 'D90P';
+
+      const daysLeft = getDaysRemaining(endIso);
+      if (daysLeft === null) return 'D90P';
+      if (daysLeft <= 30) return 'D30';
+      if (daysLeft <= 60) return 'D60';
+      if (daysLeft <= 90) return 'D90';
+      return 'D90P';
+    }
+
+    function renderRetentionAgingSummary(rows) {
+      const grid = document.getElementById('retentionAgingGrid');
+      if (!grid) return;
+      const buckets = {
+        D30: { label: '≤ 30 Hari / Jatuh Tempo', val: 0, cnt: 0, cls: 'bg-rose-50 border-rose-200 text-rose-800' },
+        D60: { label: '31–60 Hari', val: 0, cnt: 0, cls: 'bg-amber-50 border-amber-200 text-amber-800' },
+        D90: { label: '61–90 Hari', val: 0, cnt: 0, cls: 'bg-blue-50 border-blue-200 text-blue-800' },
+        D90P: { label: '> 90 Hari / Belum Set', val: 0, cnt: 0, cls: 'bg-slate-50 border-slate-200 text-slate-800' }
+      };
+      (rows || []).forEach(r => {
+        const b = getRetentionAgingBucket(r);
+        if (buckets[b]) {
+          buckets[b].val += Number(r.planAmount || 0);
+          buckets[b].cnt++;
+        }
+      });
+      grid.innerHTML = Object.values(buckets).map(c => `
+        <div class="rounded-lg border px-3 py-2 ${c.cls}">
+          <div class="text-[10px] font-bold uppercase tracking-wide opacity-80">${c.label}</div>
+          <div class="text-sm font-extrabold mt-0.5">${fmtShort(c.val)}</div>
+          <div class="text-[10px] opacity-80">${c.cnt} termin</div>
+        </div>
+      `).join('');
     }
 
     function copyExecutiveSummary() {
