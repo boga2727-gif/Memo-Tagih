@@ -2906,8 +2906,8 @@ function getRecordYear(rec) {
       return 2026;
     }
 
-    let lastAnnualPoList = [];
-    let lastRetentionList = [];
+var lastAnnualPoList = window.lastAnnualPoList || [];
+var lastRetentionList = window.lastRetentionList || [];
 
     function isRetentionRecord(rec) {
       const txt = `${rec.milestone || ''} ${rec.notes || ''} ${rec.project || ''}`.toLowerCase();
@@ -3106,8 +3106,10 @@ function getRecordYearSafe(rec) {
       const yearLabel = yrSel === 'ALL' ? '2026–2028' : yrSel;
       const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
 
-      lastAnnualPoList = summary.poList;
-      lastRetentionList = summary.retentionRows;
+lastAnnualPoList = summary.poList || [];
+lastRetentionList = summary.retentionRows || [];
+window.lastAnnualPoList = lastAnnualPoList;
+window.lastRetentionList = lastRetentionList;
 
       setText('kpiAnnualPoYearLabel', yearLabel);
       setText('kpiAnnualPoValYearLabel', yearLabel);
