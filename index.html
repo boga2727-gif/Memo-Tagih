@@ -137,6 +137,7 @@
     </button>
   </div>
 </div>
+</header>
   <main id="mainContainer" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 transition-all">
 
     <!-- Data Source Banner & Filters -->
@@ -3184,7 +3185,10 @@ window.lastRetentionList = lastRetentionList;
   </div>
 </div>
 <style id="fix-new-po-modal">
-  #newPoModal {
+  #newPoModal.hidden {
+    display: none !important;
+  }
+  #newPoModal:not(.hidden) {
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -3192,46 +3196,62 @@ window.lastRetentionList = lastRetentionList;
     overflow-y: auto !important;
   }
   #newPoModal > div {
-    width: min(94vw, 860px) !important;
-    max-width: 860px !important;
+    width: min(94vw, 768px) !important;
+    max-width: 768px !important;
     max-height: 90vh !important;
-    overflow: auto !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
     box-sizing: border-box !important;
+    color: #0f172a !important;
   }
-  /* Paksa baris form utama menjadi maksimal 2 kolom agar tidak berjejer 11 kolom */
   #newPoModal .grid {
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-auto-flow: row !important;
     gap: 12px !important;
     width: 100% !important;
   }
-  /* Khusus split termin (DP, BAST 1, Retensi) tetap 3 kolom proporsional */
+  #newPoModal .grid-cols-1 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
   #newPoModal .grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  @media (min-width: 640px) {
+    #newPoModal .sm\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    #newPoModal .sm\:grid-cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+    #newPoModal .sm\:grid-cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
   }
   #newPoModal .grid > *,
   #newPoModal [class*="grid-cols-"] > * {
     min-width: 0 !important;
-    width: 100% !important;
-  }
-  #newPoModal label,
-  #newPoModal span,
-  #newPoModal div {
-    white-space: normal !important;
-    word-break: break-word !important;
-    writing-mode: horizontal-tb !important;
   }
   #newPoModal input,
   #newPoModal select,
   #newPoModal textarea {
     width: 100% !important;
     min-width: 0 !important;
+    height: auto !important;
+    min-height: 36px !important;
+    max-height: none !important;
+    padding: 8px 10px !important;
+    color: #0f172a !important;
+    background-color: #ffffff !important;
     box-sizing: border-box !important;
   }
+  #newPoModal #inPoDuration {
+    width: 5rem !important;
+    flex: 0 0 5rem !important;
+  }
   #newPoModal button {
+    height: auto !important;
+    min-height: 36px !important;
+    max-height: none !important;
     white-space: nowrap !important;
-    flex-shrink: 0 !important;
   }
 </style>
 </body>
