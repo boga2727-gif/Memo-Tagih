@@ -227,8 +227,8 @@
         <div id="kpiLagBadge" class="text-[11px] text-indigo-700 font-medium mt-2">0 jadwal MS rilis lintas bulan</div>
       </div>
     </section>
-	<!-- Ringkasan PO Tahunan (Deduplikasi No PO) -->
-    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Ringkasan PO Tahunan (Deduplikasi No PO) & Retensi Project -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div class="card p-4 border-l-4 border-l-cyan-600 flex items-center justify-between gap-4">
         <div>
           <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -242,7 +242,7 @@
         <span class="badge bg-cyan-100 text-cyan-800 shrink-0">Unik No PO</span>
       </div>
 
-      <div class="card p-4 border-l-4 border-l-violet-600 flex items-center justify-between gap-4">
+      <div onclick="toggleAnnualPoDetail()" class="card p-4 border-l-4 border-l-violet-600 flex items-center justify-between gap-4 cursor-pointer hover:bg-violet-50/40 transition" title="Klik untuk melihat rincian masing-masing PO">
         <div>
           <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
             Total Nilai PO (<span id="kpiAnnualPoValYearLabel">2026</span>)
@@ -251,10 +251,76 @@
           <div id="kpiAnnualPoValueSub" class="text-xs text-slate-500 mt-1">
             Resmi: Rp 0 • Pending: Rp 0
           </div>
+          <div class="text-[11px] font-semibold text-violet-700 mt-1">Klik untuk rincian PO ▾</div>
         </div>
         <span class="badge bg-violet-100 text-violet-800 shrink-0">Tahunan</span>
       </div>
+
+      <div id="kpiRetentionCard" onclick="toggleRetentionDetail()" class="card p-4 border-l-4 border-l-rose-600 flex items-center justify-between gap-4 cursor-pointer hover:bg-rose-50/40 transition" title="Klik untuk melihat rincian retensi">
+        <div>
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Retensi Project (<span id="kpiRetentionYearLabel">2026</span>)
+          </div>
+          <div id="kpiRetentionValue" class="text-2xl font-extrabold text-rose-700 mt-1">Rp 0</div>
+          <div id="kpiRetentionSub" class="text-xs text-slate-500 mt-1">
+            0 PO / 0 termin retensi
+          </div>
+          <div class="text-[11px] font-semibold text-rose-700 mt-1">Klik untuk rincian retensi ▾</div>
+        </div>
+        <span class="badge bg-rose-100 text-rose-800 shrink-0">Retensi</span>
+      </div>
     </section>
+
+    <!-- Panel Rincian Total Nilai PO (Muncul saat kartu Total Nilai PO diklik) -->
+    <div id="annualPoDetailPanel" class="hidden card p-4 border border-violet-200 bg-violet-50/30">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Rincian Masing-Masing PO (<span id="annualPoDetailYearLabel">2026</span>)</h3>
+          <p class="text-xs text-slate-500">Daftar unik berdasarkan No PO beserta nama Project / Manage Service dan nilai PO</p>
+        </div>
+        <button type="button" onclick="toggleAnnualPoDetail()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded border border-slate-300 bg-white">Tutup ✕</button>
+      </div>
+      <div class="overflow-auto max-h-96 border border-slate-200 rounded-lg bg-white">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+            <tr>
+              <th class="py-2 px-3">No PO</th>
+              <th class="py-2 px-3">Divisi</th>
+              <th class="py-2 px-3">Customer / Nama Project atau Manage Service</th>
+              <th class="py-2 px-3 text-center">Status</th>
+              <th class="py-2 px-3 text-right">Nilai PO</th>
+            </tr>
+          </thead>
+          <tbody id="annualPoDetailBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Panel Rincian Retensi (Muncul saat kartu Retensi diklik) -->
+    <div id="retentionDetailPanel" class="hidden card p-4 border border-rose-200 bg-rose-50/30">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Rincian Retensi Project (<span id="retentionDetailYearLabel">2026</span>)</h3>
+          <p class="text-xs text-slate-500">Daftar seluruh termin retensi beserta nilai dan masa akhir retensi</p>
+        </div>
+        <button type="button" onclick="toggleRetentionDetail()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded border border-slate-300 bg-white">Tutup ✕</button>
+      </div>
+      <div class="overflow-auto max-h-96 border border-slate-200 rounded-lg bg-white">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+            <tr>
+              <th class="py-2 px-3">No PO</th>
+              <th class="py-2 px-3">Customer / Nama Project</th>
+              <th class="py-2 px-3">Termin / Milestone</th>
+              <th class="py-2 px-3">Masa Akhir Retensi</th>
+              <th class="py-2 px-3 text-right">Nilai Retensi</th>
+              <th class="py-2 px-3 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody id="retentionDetailBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
 	<div id="metaOverdueBanner" class="hidden"></div>
 <section id="metaWeeklyCard" class="card p-4 space-y-3 no-print">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2840,8 +2906,117 @@ function getRecordYear(rec) {
       return 2026;
     }
 
+    let lastAnnualPoList = [];
+    let lastRetentionList = [];
+
+    function isRetentionRecord(rec) {
+      const txt = `${rec.milestone || ''} ${rec.notes || ''} ${rec.project || ''}`.toLowerCase();
+      return txt.includes('retensi') || txt.includes('retention');
+    }
+
+    function getRetentionEndDateLabel(rec) {
+      // Gunakan calcPoEndDate jika poDate & poDuration tersedia
+      if (rec.poDate && rec.poDuration) {
+        const endIso = calcPoEndDate(rec.poDate, rec.poDuration, rec.poDurationUnit || 'Bulan');
+        if (endIso) return fmtDateId(endIso);
+      }
+      // Fallback ke bulan/tahun rencana rilis retensi
+      const period = rec.planPeriod || 'Belum Dijadwalkan';
+      const yr = rec.planYear || 2026;
+      const wk = rec.planWeek ? ` (${rec.planWeek})` : '';
+      return `${period} ${yr}${wk}`;
+    }
+
+    function toggleAnnualPoDetail() {
+      const panel = document.getElementById('annualPoDetailPanel');
+      if (!panel) return;
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isHidden);
+      if (isHidden) {
+        const retPanel = document.getElementById('retentionDetailPanel');
+        if (retPanel) retPanel.classList.add('hidden');
+        renderAnnualPoDetailTable();
+      }
+    }
+
+    function toggleRetentionDetail() {
+      const panel = document.getElementById('retentionDetailPanel');
+      if (!panel) return;
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isHidden);
+      if (isHidden) {
+        const poPanel = document.getElementById('annualPoDetailPanel');
+        if (poPanel) poPanel.classList.add('hidden');
+        renderRetentionDetailTable();
+      }
+    }
+
+    function renderAnnualPoDetailTable() {
+      const tbody = document.getElementById('annualPoDetailBody');
+      if (!tbody) return;
+      if (!lastAnnualPoList.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">Tidak ada PO pada filter aktif.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lastAnnualPoList
+        .sort((a, b) => b.amount - a.amount)
+        .map(p => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-mono font-semibold text-slate-800">${p.noPo}</td>
+            <td class="py-2 px-3">
+              <span class="badge ${p.division === 'Project Solution' ? 'bg-blue-100 text-blue-800' : 'bg-indigo-100 text-indigo-800'}">
+                ${p.division === 'Project Solution' ? 'PS' : 'MS'}
+              </span>
+            </td>
+            <td class="py-2 px-3">
+              <div class="font-semibold text-slate-900">${p.customer || '-'}</div>
+              <div class="text-[11px] text-slate-500">${p.project || '-'}</div>
+            </td>
+            <td class="py-2 px-3 text-center">
+              <span class="badge ${p.isPending ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
+                ${p.isPending ? 'Pending' : 'Resmi'}
+              </span>
+            </td>
+            <td class="py-2 px-3 text-right font-bold text-slate-900">${fmtRp(p.amount)}</td>
+          </tr>
+        `).join('');
+    }
+
+    function renderRetentionDetailTable() {
+      const tbody = document.getElementById('retentionDetailBody');
+      if (!tbody) return;
+      if (!lastRetentionList.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">Tidak ada data retensi pada filter aktif.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lastRetentionList
+        .sort((a, b) => b.planAmount - a.planAmount)
+        .map(r => {
+          const done = Number(r.actualMemo || 0) >= Number(r.planAmount || 0) && Number(r.planAmount || 0) > 0;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-mono font-semibold text-slate-800">${r.noPo || '-'}</td>
+              <td class="py-2 px-3">
+                <div class="font-semibold text-slate-900">${r.customer || '-'}</div>
+                <div class="text-[11px] text-slate-500">${r.project || '-'}</div>
+              </td>
+              <td class="py-2 px-3 text-slate-700">${r.milestone || 'Retensi'}</td>
+              <td class="py-2 px-3 font-medium text-rose-700">${getRetentionEndDateLabel(r)}</td>
+              <td class="py-2 px-3 text-right font-bold text-slate-900">${fmtRp(r.planAmount)}</td>
+              <td class="py-2 px-3 text-center">
+                <span class="badge ${done ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                  ${done ? 'Sudah Cair/Terbit' : 'Menunggu Cair'}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+    }
+
     function computeAnnualPoSummary(records, selectedYear = '2026', divisionFilter = 'ALL') {
       const poMap = new Map();
+      const retentionRows = [];
+      const retentionPoSet = new Set();
       let rowCount = 0;
 
       (records || []).forEach(r => {
@@ -2856,11 +3031,24 @@ function getRecordYear(rec) {
         const poAmt = Number(r.poAmount || 0);
 
         if (!poMap.has(key)) {
-          poMap.set(key, { key, isPending, amount: poAmt });
+          poMap.set(key, {
+            key,
+            noPo: rawPo || key,
+            division: r.division || '-',
+            customer: r.customer || '',
+            project: r.project || '',
+            isPending,
+            amount: poAmt
+          });
         } else {
           const cur = poMap.get(key);
           if (poAmt > cur.amount) cur.amount = poAmt;
           if (!isPending) cur.isPending = false;
+        }
+
+        if (isRetentionRecord(r)) {
+          retentionRows.push(r);
+          retentionPoSet.add(key);
         }
       });
 
@@ -2870,6 +3058,8 @@ function getRecordYear(rec) {
         else { realCount++; realValue += item.amount; }
       });
 
+      const retentionTotal = retentionRows.reduce((s, r) => s + Number(r.planAmount || 0), 0);
+
       return {
         totalCount: poMap.size,
         realCount,
@@ -2877,7 +3067,11 @@ function getRecordYear(rec) {
         rowCount,
         totalValue: realValue + pendingValue,
         realValue,
-        pendingValue
+        pendingValue,
+        poList: Array.from(poMap.values()),
+        retentionRows,
+        retentionPoCount: retentionPoSet.size,
+        retentionTotal
       };
     }
 
@@ -2888,12 +3082,29 @@ function getRecordYear(rec) {
       const yearLabel = yrSel === 'ALL' ? '2026–2028' : yrSel;
       const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
 
+      lastAnnualPoList = summary.poList;
+      lastRetentionList = summary.retentionRows;
+
       setText('kpiAnnualPoYearLabel', yearLabel);
       setText('kpiAnnualPoValYearLabel', yearLabel);
+      setText('annualPoDetailYearLabel', yearLabel);
+      setText('kpiRetentionYearLabel', yearLabel);
+      setText('retentionDetailYearLabel', yearLabel);
+
       setText('kpiAnnualPoCount', `${summary.totalCount} PO`);
       setText('kpiAnnualPoCountSub', `Resmi: ${summary.realCount} • Pending: ${summary.pendingCount} • ${summary.rowCount} baris jadwal`);
       setText('kpiAnnualPoValue', fmtShort(summary.totalValue));
       setText('kpiAnnualPoValueSub', `${fmtRp(summary.totalValue)} (Resmi: ${fmtShort(summary.realValue)} • Pending: ${fmtShort(summary.pendingValue)})`);
+
+      // Kartu Retensi (tampil penuh saat Project Solution / ALL)
+      setText('kpiRetentionValue', fmtShort(summary.retentionTotal));
+      setText('kpiRetentionSub', `${summary.retentionPoCount} PO • ${summary.retentionRows.length} termin (${fmtRp(summary.retentionTotal)})`);
+
+      const poPanel = document.getElementById('annualPoDetailPanel');
+      if (poPanel && !poPanel.classList.contains('hidden')) renderAnnualPoDetailTable();
+
+      const retPanel = document.getElementById('retentionDetailPanel');
+      if (retPanel && !retPanel.classList.contains('hidden')) renderRetentionDetailTable();
     }
   </script>
  
