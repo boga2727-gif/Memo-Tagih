@@ -129,6 +129,9 @@
       <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
       <span id="btnFullscreenLabel">Layar Penuh</span>
     </button>
+    <button id="btnCopyExecSummary" onclick="copyExecutiveSummary()" class="bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition whitespace-nowrap" title="Salin ringkasan eksekutif untuk WhatsApp / Email / Notulensi">
+      Salin Ringkasan
+    </button>
     <button id="btnHeaderBackup" onclick="exportJsonBackup()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap">
       Backup
     </button>
@@ -213,19 +216,31 @@
         <div id="kpiGapSub" class="text-xs text-slate-500 mt-2">Menunggu BAST / jadwal rilis</div>
       </div>
 
-      <div class="card p-5 border-l-4 border-l-blue-600">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Komposisi PS vs MS</div>
-        <div class="mt-1.5 space-y-1">
-          <div class="flex justify-between text-xs">
-            <span class="font-medium text-blue-700">Project Solution:</span>
-            <span id="kpiPsVal" class="font-bold text-slate-800">Rp 0</span>
+      <div class="card p-4 border-l-4 border-l-blue-600">
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Komposisi PS vs MS (% Ach &amp; % Gap)</div>
+        <div class="space-y-2 text-[11px]">
+          <div class="bg-blue-50/60 border border-blue-100 rounded-lg px-2.5 py-1.5">
+            <div class="flex justify-between items-center font-bold text-blue-900">
+              <span>Project Solution</span>
+              <span id="kpiPsVal">Rp 0</span>
+            </div>
+            <div class="flex justify-between items-center text-[10px] mt-0.5 text-slate-600">
+              <span id="kpiPsAct" class="text-emerald-700 font-semibold">Act: Rp 0 (0%)</span>
+              <span id="kpiPsGap" class="text-amber-700 font-semibold">Gap: 0%</span>
+            </div>
           </div>
-          <div class="flex justify-between text-xs">
-            <span class="font-medium text-indigo-700">Manage Service:</span>
-            <span id="kpiMsVal" class="font-bold text-slate-800">Rp 0</span>
+          <div class="bg-indigo-50/60 border border-indigo-100 rounded-lg px-2.5 py-1.5">
+            <div class="flex justify-between items-center font-bold text-indigo-900">
+              <span>Manage Service</span>
+              <span id="kpiMsVal">Rp 0</span>
+            </div>
+            <div class="flex justify-between items-center text-[10px] mt-0.5 text-slate-600">
+              <span id="kpiMsAct" class="text-emerald-700 font-semibold">Act: Rp 0 (0%)</span>
+              <span id="kpiMsGap" class="text-amber-700 font-semibold">Gap: 0%</span>
+            </div>
           </div>
         </div>
-        <div id="kpiLagBadge" class="text-[11px] text-indigo-700 font-medium mt-2">0 jadwal MS rilis lintas bulan</div>
+        <div id="kpiLagBadge" class="text-[10px] text-indigo-700 font-medium mt-1.5">0 jadwal MS rilis lintas bulan</div>
       </div>
     </section>
 <!-- Ringkasan PO Tahunan (Deduplikasi No PO) & Retensi Project -->
@@ -329,7 +344,12 @@
             <h2 class="text-sm font-bold text-slate-800">Jadwal &amp; Target Mingguan Memo Tagih (META)</h2>
             <p class="text-xs text-slate-500">Acuan target dan realisasi masuk META per minggu berdasarkan Plan Year & Plan Week</p>
           </div>
-          <span id="metaActiveWeekBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Week Aktif: -</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="toggleMetaRevisionHistory()" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
+              Riwayat Revisi META (<span id="metaRevCountBadge">0</span>)
+            </button>
+            <span id="metaActiveWeekBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Week Aktif: -</span>
+          </div>
         </div>
 
  <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -365,6 +385,41 @@
       </thead>
       <tbody id="metaWeeklyTableBody" class="divide-y divide-slate-100"></tbody>
     </table>
+  </div>
+
+  <!-- Ringkasan Penyebab Gap / Aging Status BAST -->
+  <div id="gapBlockerSummary" class="pt-3 border-t border-slate-200">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+      <div class="text-xs font-bold text-slate-800">Aging &amp; Klasifikasi Penyebab Gap Penagihan</div>
+      <span class="text-[11px] text-slate-500">Pemisahan sisa target agar fokus diskusi manajemen tepat sasaran</span>
+    </div>
+    <div id="gapBlockerGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs"></div>
+  </div>
+
+  <!-- Panel Audit Log Revisi Target META -->
+  <div id="metaRevisionHistoryPanel" class="hidden pt-3 border-t border-slate-200 space-y-2">
+    <div class="flex items-center justify-between">
+      <div>
+        <div class="text-xs font-bold text-slate-900">Audit Log / Riwayat Revisi Target META</div>
+        <div class="text-[11px] text-slate-500">Catatan perubahan jadwal &amp; nominal target beserta alasannya</div>
+      </div>
+      <button type="button" onclick="toggleMetaRevisionHistory()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 py-1 rounded border border-slate-300 bg-white">Tutup ✕</button>
+    </div>
+    <div class="overflow-x-auto border border-slate-200 rounded-lg">
+      <table class="w-full text-xs border-collapse">
+        <thead class="bg-slate-50 border-b border-slate-200 text-left text-[11px] text-slate-500">
+          <tr>
+            <th class="py-2 px-3">Waktu</th>
+            <th class="py-2 px-3">No PO / ID</th>
+            <th class="py-2 px-3">Perubahan Week</th>
+            <th class="py-2 px-3 text-right">Nominal Lama → Baru</th>
+            <th class="py-2 px-3">Alasan Revisi</th>
+            <th class="py-2 px-3">Oleh</th>
+          </tr>
+        </thead>
+        <tbody id="metaRevisionHistoryBody" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
   </div>
 </section>
     <!-- Navigation Tabs -->
@@ -1417,8 +1472,21 @@ const focus = isAllWeek
       const gapPct = totalPlan > 0 ? ((totalGap / totalPlan) * 100).toFixed(1) : '0.0';
       document.getElementById('kpiGap').textContent = fmtShort(totalGap);
       document.getElementById('kpiGapSub').textContent = `${fmtRp(totalGap)} (${gapPct}% sisa)`;
+      const psAct = filtered.filter(r => r.division === 'Project Solution').reduce((s, r) => s + r.actualMemo, 0);
+      const msAct = filtered.filter(r => r.division === 'Manage Service').reduce((s, r) => s + r.actualMemo, 0);
+      const psGap = Math.max(0, psPlan - psAct);
+      const msGap = Math.max(0, msPlan - msAct);
+      const psAchPct = psPlan > 0 ? ((psAct / psPlan) * 100).toFixed(1) : '0.0';
+      const psGapPct = psPlan > 0 ? ((psGap / psPlan) * 100).toFixed(1) : '0.0';
+      const msAchPct = msPlan > 0 ? ((msAct / msPlan) * 100).toFixed(1) : '0.0';
+      const msGapPct = msPlan > 0 ? ((msGap / msPlan) * 100).toFixed(1) : '0.0';
+
       document.getElementById('kpiPsVal').textContent = fmtShort(psPlan);
       document.getElementById('kpiMsVal').textContent = fmtShort(msPlan);
+      if (document.getElementById('kpiPsAct')) document.getElementById('kpiPsAct').textContent = `Act: ${fmtShort(psAct)} (${psAchPct}%)`;
+      if (document.getElementById('kpiPsGap')) document.getElementById('kpiPsGap').textContent = `Gap: ${psGapPct}%`;
+      if (document.getElementById('kpiMsAct')) document.getElementById('kpiMsAct').textContent = `Act: ${fmtShort(msAct)} (${msAchPct}%)`;
+      if (document.getElementById('kpiMsGap')) document.getElementById('kpiMsGap').textContent = `Gap: ${msGapPct}%`;
       document.getElementById('kpiLagBadge').textContent = `${msLagCount} jadwal MS lintas bulan / jeda BAST`;
 
       const yrSel = document.getElementById('filterYear') ? document.getElementById('filterYear').value : '2026';
@@ -1436,6 +1504,8 @@ const focus = isAllWeek
       renderLedger(filtered);
 	  syncMetaWeekFilterOptions(filtered);
 renderMetaWeeklySummary(filtered);
+renderGapBlockerSummary(filtered);
+renderMetaRevisionHistory();
 renderAnnualPoSummary(appState.records);
     }
 
@@ -3137,6 +3207,142 @@ window.lastRetentionList = lastRetentionList;
       const retPanel = document.getElementById('retentionDetailPanel');
       if (retPanel && !retPanel.classList.contains('hidden')) renderRetentionDetailTable();
     }
+
+    function renderGapBlockerSummary(items) {
+      const grid = document.getElementById('gapBlockerGrid');
+      if (!grid) return;
+
+      let waitBast = 0, waitBastCnt = 0;
+      let unscheduled = 0, unschedCnt = 0;
+      let carryOver = 0, carryCnt = 0;
+      let overdue = 0, overdueCnt = 0;
+      const currentWeek = getIsoWeekKey(new Date().toISOString().slice(0, 10));
+      const yrFallback = document.getElementById('filterYear')?.value || '2026';
+
+      (items || []).forEach(r => {
+        const gap = Math.max(0, Number(r.planAmount || 0) - Number(r.actualMemo || 0));
+        if (gap <= 0) return;
+
+        const rYear = Number(r.planYear || 2026);
+        const wk = normalizePlanWeekKey(r, yrFallback);
+        const txt = `${r.notes || ''} ${r.milestone || ''}`.toLowerCase();
+
+        if (rYear >= 2027) {
+          carryOver += gap; carryCnt++;
+        } else if (r.planPeriod === 'Belum Dijadwalkan') {
+          unscheduled += gap; unschedCnt++;
+        } else if (wk && currentWeek && wk < currentWeek) {
+          overdue += gap; overdueCnt++;
+        } else if (txt.includes('bast') || txt.includes('retensi') || txt.includes('dokumen') || txt.includes('adendum')) {
+          waitBast += gap; waitBastCnt++;
+        } else {
+          waitBast += gap; waitBastCnt++;
+        }
+      });
+
+      const cards = [
+        { label: 'Overdue / Lewat Week', val: overdue, cnt: overdueCnt, cls: 'bg-rose-50 border-rose-200 text-rose-800' },
+        { label: 'Menunggu BAST / Verifikasi', val: waitBast, cnt: waitBastCnt, cls: 'bg-amber-50 border-amber-200 text-amber-800' },
+        { label: 'Belum Dijadwalkan (Hold)', val: unscheduled, cnt: unschedCnt, cls: 'bg-slate-50 border-slate-200 text-slate-800' },
+        { label: 'Carry-Over 2027+', val: carryOver, cnt: carryCnt, cls: 'bg-indigo-50 border-indigo-200 text-indigo-800' }
+      ];
+
+      grid.innerHTML = cards.map(c => `
+        <div class="rounded-lg border px-3 py-2 ${c.cls}">
+          <div class="text-[10px] font-bold uppercase tracking-wide opacity-80">${c.label}</div>
+          <div class="text-sm font-extrabold mt-0.5">${fmtShort(c.val)}</div>
+          <div class="text-[10px] opacity-80">${c.cnt} jadwal</div>
+        </div>
+      `).join('');
+    }
+
+    function toggleMetaRevisionHistory() {
+      const panel = document.getElementById('metaRevisionHistoryPanel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) renderMetaRevisionHistory();
+    }
+
+    function renderMetaRevisionHistory() {
+      const list = loadLocalMetaRevisions();
+      const badge = document.getElementById('metaRevCountBadge');
+      if (badge) badge.textContent = list.length;
+
+      const tbody = document.getElementById('metaRevisionHistoryBody');
+      if (!tbody) return;
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-3 text-center text-slate-400">Belum ada riwayat revisi target META tercatat.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.slice().reverse().map(rev => {
+        const dt = rev.timestamp ? rev.timestamp.slice(0, 16).replace('T', ' ') : '-';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 whitespace-nowrap text-slate-500 font-mono text-[10px]">${dt}</td>
+            <td class="py-2 px-3 font-semibold text-slate-800">${rev.noPo || rev.recordId || '-'}</td>
+            <td class="py-2 px-3 whitespace-nowrap"><span class="text-slate-500">${rev.fromWeek || '-'}</span> → <span class="font-bold text-indigo-700">${rev.toWeek || '-'}</span></td>
+            <td class="py-2 px-3 text-right whitespace-nowrap">${fmtShort(rev.oldAmount)} → <span class="font-bold text-slate-900">${fmtShort(rev.newAmount)}</span></td>
+            <td class="py-2 px-3 text-slate-700">${rev.reason || '-'}</td>
+            <td class="py-2 px-3 text-slate-500 whitespace-nowrap">${rev.updatedBy || 'Admin'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function copyExecutiveSummary() {
+      const filtered = getFilteredRecords();
+      const yrSel = document.getElementById('filterYear')?.value || 'ALL';
+      const divSel = document.getElementById('filterDivision')?.value || 'ALL';
+      const totalPlan = filtered.reduce((s, r) => s + r.planAmount, 0);
+      const totalAct = filtered.reduce((s, r) => s + r.actualMemo, 0);
+      const totalGap = Math.max(0, totalPlan - totalAct);
+      const achPct = totalPlan > 0 ? ((totalAct / totalPlan) * 100).toFixed(1) : '0.0';
+      const gapPct = totalPlan > 0 ? ((totalGap / totalPlan) * 100).toFixed(1) : '0.0';
+
+      const psRecs = filtered.filter(r => r.division === 'Project Solution');
+      const msRecs = filtered.filter(r => r.division === 'Manage Service');
+      const psPlan = psRecs.reduce((s, r) => s + r.planAmount, 0);
+      const psAct = psRecs.reduce((s, r) => s + r.actualMemo, 0);
+      const msPlan = msRecs.reduce((s, r) => s + r.planAmount, 0);
+      const msAct = msRecs.reduce((s, r) => s + r.actualMemo, 0);
+
+      const psPct = psPlan > 0 ? ((psAct / psPlan) * 100).toFixed(1) : '0.0';
+      const msPct = msPlan > 0 ? ((msAct / msPlan) * 100).toFixed(1) : '0.0';
+
+      const topGaps = filtered
+        .map(r => ({ ...r, gap: Math.max(0, Number(r.planAmount || 0) - Number(r.actualMemo || 0)) }))
+        .filter(r => r.gap > 0)
+        .sort((a, b) => b.gap - a.gap)
+        .slice(0, 3)
+        .map((r, i) => `${i + 1}. ${r.customer} (${r.noPo}) — Sisa ${fmtShort(r.gap)} [${r.planPeriod} ${r.planYear || 2026}]`)
+        .join('\n');
+
+      const summaryText =
+`RINGKASAN EKSEKUTIF MEMO TAGIH — PT STARCOM SOLUSINDO
+Periode: ${yrSel} | Divisi: ${divSel}
+--------------------------------
+• Total Plan Tagih : ${fmtShort(totalPlan)} (${filtered.length} jadwal)
+• Actual Memo Terbit: ${fmtShort(totalAct)} (${achPct}%)
+• Sisa Gap / Pipeline: ${fmtShort(totalGap)} (${gapPct}%)
+
+Rincian per Divisi:
+• Project Solution: Plan ${fmtShort(psPlan)} | Actual ${fmtShort(psAct)} (${psPct}%)
+• Manage Service  : Plan ${fmtShort(msPlan)} | Actual ${fmtShort(msAct)} (${msPct}%)
+
+Top 3 Prioritas Gap Penagihan:
+${topGaps || '- Tidak ada gap aktif'}
+`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(summaryText).then(() => {
+          alert('Ringkasan eksekutif berhasil disalin ke clipboard! Siap ditempel ke WhatsApp / Email / Notulensi.');
+        }).catch(() => {
+          prompt('Salin teks ringkasan berikut:', summaryText);
+        });
+      } else {
+        prompt('Salin teks ringkasan berikut:', summaryText);
+      }
+    }
+
   </script>
  
  <div id="metaRevisionModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
