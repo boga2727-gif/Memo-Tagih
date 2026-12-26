@@ -6,145 +6,63 @@
   <link rel="icon" href="data:," />
   <title>Operation Command Dashboard — Memo Tagih & BAST Lifecycle</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
     .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
     .badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
-    .tab-active { background: #0f172a; color: #ffffff; }
-    .tab-inactive { background: #ffffff; color: #475569; border: 1px solid #cbd5e1; }
-    .qfilter-active { background: #1e293b; color: #ffffff; border-color: #1e293b; }
-    .qfilter-inactive { background: #ffffff; color: #475569; border-color: #cbd5e1; }
-    @media print {
-      .no-print { display: none !important; }
-      body { background: #ffffff; }
-      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
-    }
-    header .header-role-box,
-    header .header-btn,
-    header select,
-    header button,
-    header > div > div:last-child > div,
-    header > div > div:last-child > button,
-    .header-controls select,
-    .header-controls button,
-    select[id*="role" i],
-    select[name*="role" i] {
-      height: 40px !important;
-      min-height: 40px !important;
-      max-height: 40px !important;
-      padding-top: 0 !important;
-      padding-bottom: 0 !important;
-      font-size: 13px !important;
-      line-height: 1 !important;
-      border-radius: 8px !important;
-      box-sizing: border-box !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-    }
-    header .header-role-box select,
-    header select[id*="role" i] {
-      height: 38px !important;
-      min-height: 38px !important;
-      border: none !important;
-      background: transparent !important;
-    }
-    header label[for*="excel" i],
-    header label:has(input[type="file"]),
-    header button[onclick*="Excel" i],
-    header button[id*="excel" i],
-    header .header-btn,
-    header .header-role-box {
-      height: 40px !important;
-      min-height: 40px !important;
-      max-height: 40px !important;
-      padding: 0 14px !important;
-      font-size: 13px !important;
-      font-weight: 600 !important;
-      line-height: 1 !important;
-      border-radius: 8px !important;
-      box-sizing: border-box !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      gap: 6px !important;
-      vertical-align: middle !important;
-    }
-    header label input[type="file"] { display: none !important; }
   </style>
 </head>
 <body class="min-h-screen pb-12">
 
-  <!-- Top Navigation Bar -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800 shadow-sm">
-    <div id="headerInner" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 transition-all">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg tracking-tight shrink-0">MT</div>
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg shrink-0">MT</div>
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-base sm:text-lg font-bold leading-tight truncate">Executive Billing &amp; Memo Tagih Control</h1>
-            <span id="versionBadge" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-cyan-300 shrink-0">v9.1 Cloud &amp; Mgmt View</span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-cyan-300">v9.2 Cloud Fix</span>
           </div>
           <p class="text-xs text-slate-400 truncate">Operation Control: Monitoring BAST, DP, Retensi &amp; Target Terbit Memo Tagih</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5 no-print">
-        <div id="mgmtViewerBadge" class="hidden items-center gap-1.5 bg-indigo-950/90 border border-indigo-400/40 rounded-lg px-2.5 h-[36px] text-xs font-bold text-indigo-200 whitespace-nowrap">
-          <span>Mode Manajemen (Read-Only)</span>
-        </div>
-        <div id="roleSelectorBox" class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2 h-[36px] whitespace-nowrap">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2.5 h-[36px]">
           <span class="text-[10px] text-slate-400 mr-1 font-semibold">Role:</span>
-          <select id="activeUserRole" onchange="applyUserRole()" class="bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer">
+          <select id="activeUserRole" onchange="renderAll()" class="bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer">
             <option value="ALL" class="bg-slate-900 text-white">Executive</option>
             <option value="PS" class="bg-slate-900 text-blue-300">Admin PS</option>
             <option value="MS" class="bg-slate-900 text-indigo-300">Admin MS</option>
           </select>
         </div>
-        <button onclick="openCloudConfigModal()" id="btnCloudStatus" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 h-[36px] rounded-lg border border-slate-700 transition flex items-center gap-1.5 whitespace-nowrap" title="Konfigurasi Google Sheets Web App URL">
-          <span id="cloudDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+        <button type="button" onclick="openCloudConfigModal()" id="btnCloudStatus" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 h-[36px] rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+          <span id="cloudDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span id="cloudStatusLabel">Mode Lokal</span>
         </button>
-        <button onclick="syncFromCloud(true)" id="btnRefreshCloud" class="hidden bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition items-center justify-center whitespace-nowrap" title="Tarik data terbaru dari Google Sheets">
-          ↻ Sync
-        </button>
-        <label id="btnImportExcel" class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        <button type="button" onclick="syncFromCloud(true)" id="btnRefreshCloud" class="bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold px-3 h-[36px] rounded-lg transition">↻ Sync</button>
+        <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 h-[36px] rounded-lg transition flex items-center gap-1.5">
           <span>Import Excel</span>
-          <input type="file" id="excelUpload" accept=".xlsx,.xls" class="hidden" />
+          <input type="file" id="excelUpload" accept=".xlsx,.xls" class="hidden" onchange="handleExcelImport(event)" />
         </label>
-        <button id="btnHeaderNewPo" onclick="openNewPoModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-          <span>+ Input PO / MS</span>
-        </button>
-        <button onclick="toggleFullscreenMode()" id="btnFullscreen" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap" title="Perluas layar penuh interaktif">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
-          <span id="btnFullscreenLabel">Layar Penuh</span>
-        </button>
-        <button id="btnHeaderBackup" onclick="exportJsonBackup()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap">
-          Backup
-        </button>
-        <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap">
-          Cetak
-        </button>
+        <button type="button" onclick="exportJsonBackup()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3 h-[36px] rounded-lg border border-slate-700 transition">Backup</button>
       </div>
     </div>
   </header>
 
-  <main id="mainContainer" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 transition-all">
-    <!-- Data Source Banner & Filters -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
     <div class="card p-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <span id="dataSourceBadge" class="badge bg-blue-100 text-blue-800">Dataset: Baseline Rev 4.2</span>
-        <span class="text-xs text-slate-500 hidden md:inline">Monitoring <b>Tanggal PO, Durasi PO, &amp; Pipeline Penagihan</b> secara real-time.</span>
+        <span id="syncNotice" class="text-xs text-slate-500">Klik <b>Mode Lokal</b> untuk menghubungkan URL Web App Google Sheets.</span>
       </div>
-      <div class="flex flex-wrap items-center gap-2 no-print">
+      <div class="flex flex-wrap items-center gap-2">
         <select id="filterYear" onchange="renderAll()" class="text-xs font-bold bg-blue-50 border border-blue-300 rounded-lg px-3 py-2 text-blue-900">
-          <option value="ALL">Semua Tahun (2026–2028)</option>
+          <option value="ALL">Semua Tahun</option>
           <option value="2026" selected>Tahun Plan: 2026</option>
-          <option value="2027">Tahun Plan: 2027 (Carry-Over)</option>
+          <option value="2027">Tahun Plan: 2027</option>
           <option value="2028">Tahun Plan: 2028</option>
         </select>
         <select id="filterDivision" onchange="renderAll()" class="text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-700">
@@ -152,131 +70,248 @@
           <option value="Project Solution">Project Solution</option>
           <option value="Manage Service">Manage Service</option>
         </select>
-        <select id="filterMonth" onchange="renderAll()" class="text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-700">
-          <option value="ALL">Semua Bulan Plan Rilis</option>
-          <option value="January">January</option>
-          <option value="February">February</option>
-          <option value="March">March</option>
-          <option value="April">April</option>
-          <option value="May">May</option>
-          <option value="June">June</option>
-          <option value="July">July</option>
-          <option value="August">August</option>
-          <option value="September">September</option>
-          <option value="October">October</option>
-          <option value="November">November</option>
-          <option value="December">December</option>
-          <option value="Belum Dijadwalkan">Belum Dijadwalkan (Jeda BAST)</option>
-        </select>
-        <select id="filterMetaWeek" onchange="renderAll()" class="text-xs font-bold bg-indigo-50 border border-indigo-300 rounded-lg px-3 py-2 text-indigo-900">
-          <option value="ALL">Semua Week META</option>
-          <option value="CURRENT">Minggu Ini (Aktif)</option>
-        </select>
-        <select id="filterMetaStatus" onchange="renderAll()" class="text-xs font-medium bg-white text-slate-800 border border-slate-300 rounded-lg px-3 py-2">
-          <option value="ALL" class="text-slate-900 bg-white">Semua Status META</option>
-          <option value="ISSUED" class="text-slate-900 bg-white">Sudah Terbit META</option>
-          <option value="PENDING" class="text-slate-900 bg-white">Akan di-META-kan (Sisa)</option>
-        </select>
-        <input type="text" id="searchInput" oninput="renderAll()" placeholder="Cari Customer / No PO / Project..." class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <input type="text" id="searchInput" oninput="renderAll()" placeholder="Cari Customer / No PO / Project..." class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 w-56" />
       </div>
     </div>
 
-    <!-- Executive KPI Cards -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="card p-5 border-l-4 border-l-slate-800">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Plan Tagih</div>
+        <div class="text-xs font-semibold text-slate-500 uppercase">Total Plan Tagih</div>
         <div id="kpiTotalPlan" class="text-2xl font-extrabold text-slate-900 mt-1">Rp 0</div>
         <div id="kpiTotalSub" class="text-xs text-slate-500 mt-2">0 jadwal penagihan aktif</div>
       </div>
       <div class="card p-5 border-l-4 border-l-emerald-600">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Actual Memo Terbit</div>
+        <div class="text-xs font-semibold text-slate-500 uppercase">Actual Memo Terbit</div>
         <div id="kpiActualMemo" class="text-2xl font-extrabold text-emerald-700 mt-1">Rp 0</div>
-        <div class="flex items-center gap-2 mt-2">
-          <div class="w-full bg-slate-200 rounded-full h-1.5">
-            <div id="kpiAchBar" class="bg-emerald-600 h-1.5 rounded-full" style="width: 0%"></div>
-          </div>
-          <span id="kpiAchPct" class="text-xs font-bold text-emerald-700">0%</span>
-        </div>
+        <div id="kpiAchPct" class="text-xs font-bold text-emerald-700 mt-2">0%</div>
       </div>
       <div class="card p-5 border-l-4 border-l-amber-500">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Sisa Gap / Pipeline Tagih</div>
+        <div class="text-xs font-semibold text-slate-500 uppercase">Sisa Gap / Pipeline Tagih</div>
         <div id="kpiGap" class="text-2xl font-extrabold text-amber-700 mt-1">Rp 0</div>
-        <div id="kpiGapSub" class="text-xs text-slate-500 mt-2">Menunggu BAST / jadwal rilis</div>
       </div>
       <div class="card p-5 border-l-4 border-l-blue-600">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Komposisi PS vs MS</div>
-        <div class="mt-1.5 space-y-1">
-          <div class="flex justify-between text-xs">
-            <span class="font-medium text-blue-700">Project Solution:</span>
-            <span id="kpiPsVal" class="font-bold text-slate-800">Rp 0</span>
-          </div>
-          <div class="flex justify-between text-xs">
-            <span class="font-medium text-indigo-700">Manage Service:</span>
-            <span id="kpiMsVal" class="font-bold text-slate-800">Rp 0</span>
-          </div>
+        <div class="text-xs font-semibold text-slate-500 uppercase">Komposisi PS vs MS</div>
+        <div class="mt-1.5 space-y-1 text-xs">
+          <div class="flex justify-between"><span>Project Solution:</span><span id="kpiPsVal" class="font-bold">Rp 0</span></div>
+          <div class="flex justify-between"><span>Manage Service:</span><span id="kpiMsVal" class="font-bold">Rp 0</span></div>
         </div>
-        <div id="kpiLagBadge" class="text-[11px] text-indigo-700 font-medium mt-2">0 jadwal MS rilis lintas bulan</div>
       </div>
     </section>
 
-    <!-- Ringkasan PO Tahunan & Retensi Project -->
     <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="card p-4 border-l-4 border-l-cyan-600 flex items-center justify-between gap-4">
-        <div>
-          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Jumlah PO (<span id="kpiAnnualPoYearLabel">2026</span>)</div>
-          <div id="kpiAnnualPoCount" class="text-2xl font-extrabold text-slate-900 mt-1">0 PO</div>
-          <div id="kpiAnnualPoCountSub" class="text-xs text-slate-500 mt-1">Resmi: 0 • Pending: 0 • 0 baris jadwal</div>
-        </div>
-        <span class="badge bg-cyan-100 text-cyan-800 shrink-0">Unik No PO</span>
+      <div class="card p-4 border-l-4 border-l-cyan-600">
+        <div class="text-xs font-semibold text-slate-500 uppercase">Jumlah PO</div>
+        <div id="kpiAnnualPoCount" class="text-2xl font-extrabold text-slate-900 mt-1">0 PO</div>
       </div>
-      <div onclick="toggleAnnualPoDetail()" class="card p-4 border-l-4 border-l-violet-600 flex items-center justify-between gap-4 cursor-pointer hover:bg-violet-50/40 transition" title="Klik untuk melihat rincian masing-masing PO">
-        <div>
-          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Nilai PO (<span id="kpiAnnualPoValYearLabel">2026</span>)</div>
-          <div id="kpiAnnualPoValue" class="text-2xl font-extrabold text-violet-900 mt-1">Rp 0</div>
-          <div id="kpiAnnualPoValueSub" class="text-xs text-slate-500 mt-1">Resmi: Rp 0 • Pending: Rp 0</div>
-          <div class="text-[11px] font-semibold text-violet-700 mt-1">Klik untuk rincian PO ▾</div>
-        </div>
-        <span class="badge bg-violet-100 text-violet-800 shrink-0">Tahunan</span>
+      <div class="card p-4 border-l-4 border-l-violet-600">
+        <div class="text-xs font-semibold text-slate-500 uppercase">Total Nilai PO</div>
+        <div id="kpiAnnualPoValue" class="text-2xl font-extrabold text-violet-900 mt-1">Rp 0</div>
       </div>
-      <div id="kpiRetentionCard" onclick="toggleRetentionDetail()" class="card p-4 border-l-4 border-l-rose-600 flex items-center justify-between gap-4 cursor-pointer hover:bg-rose-50/40 transition" title="Klik untuk melihat rincian retensi">
-        <div>
-          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Retensi Project (<span id="kpiRetentionYearLabel">2026</span>)</div>
-          <div id="kpiRetentionValue" class="text-2xl font-extrabold text-rose-700 mt-1">Rp 0</div>
-          <div id="kpiRetentionSub" class="text-xs text-slate-500 mt-1">0 PO / 0 termin retensi</div>
-          <div class="text-[11px] font-semibold text-rose-700 mt-1">Klik untuk rincian retensi ▾</div>
-        </div>
-        <span class="badge bg-rose-100 text-rose-800 shrink-0">Retensi</span>
+      <div class="card p-4 border-l-4 border-l-rose-600">
+        <div class="text-xs font-semibold text-slate-500 uppercase">Retensi Project</div>
+        <div id="kpiRetentionValue" class="text-2xl font-extrabold text-rose-700 mt-1">Rp 0</div>
       </div>
     </section>
 
-    <!-- Panel Rincian Total Nilai PO -->
-    <div id="annualPoDetailPanel" class="hidden card p-4 border border-violet-200 bg-violet-50/30">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div>
-          <h3 class="text-sm font-bold text-slate-900">Rincian Masing-Masing PO (<span id="annualPoDetailYearLabel">2026</span>)</h3>
-          <p class="text-xs text-slate-500">Daftar unik berdasarkan No PO beserta nama Project / Manage Service dan nilai PO</p>
-        </div>
-        <button type="button" onclick="toggleAnnualPoDetail()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded border border-slate-300 bg-white">Tutup ✕</button>
-      </div>
-      <div class="overflow-auto max-h-96 border border-slate-200 rounded-lg bg-white">
+    <div class="card p-5">
+      <h2 class="text-sm font-bold text-slate-900 mb-3">Daftar Jadwal Memo Tagih</h2>
+      <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
-          <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+          <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
             <tr>
-              <th class="py-2 px-3">No PO</th>
-              <th class="py-2 px-3">Divisi</th>
-              <th class="py-2 px-3">Customer / Nama Project atau Manage Service</th>
-              <th class="py-2 px-3 text-center">Status</th>
-              <th class="py-2 px-3 text-right">Nilai PO</th>
+              <th class="py-2.5 px-3">No PO</th>
+              <th class="py-2.5 px-3">Divisi</th>
+              <th class="py-2.5 px-3">Customer / Project</th>
+              <th class="py-2.5 px-3">Termin</th>
+              <th class="py-2.5 px-3 text-right">Plan</th>
+              <th class="py-2.5 px-3 text-right">Actual Memo</th>
             </tr>
           </thead>
-          <tbody id="annualPoDetailBody" class="divide-y divide-slate-100"></tbody>
+          <tbody id="ledgerBody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
     </div>
+  </main>
 
-    <!-- Panel Rincian Retensi -->
-    <div id="retentionDetailPanel" class="hidden card p-4 border border-rose-200 bg-rose-50/30">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+  <div id="cloudModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-200 pb-3">
         <div>
-          <h3 class="text-sm font-bold text-slate-900">Rincian Retensi Project (<span id="retentionDetailYearLabel">2026</span>)</h3>
-          <p class="text-xs text-slate-500">Daftar seluruh termin retensi beserta nilai dan masa akhir retensi
+          <h3 class="text-base font-bold text-slate-900">Koneksi Google Sheets (Apps Script)</h3>
+          <p class="text-xs text-slate-500">Tempel URL Web App deployment Anda (<code>/exec</code>)</p>
+        </div>
+        <button type="button" onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Web App URL</label>
+          <input type="url" id="inGasUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-[11px]" />
+        </div>
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Nama Operator</label>
+          <input type="text" id="inActorName" placeholder="Boga Djatikusumah" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div id="cloudSyncMessage" class="text-[11px] font-medium text-slate-600"></div>
+        <div class="flex justify-between items-center pt-3 border-t border-slate-200">
+          <button type="button" onclick="disconnectCloud()" class="px-3 py-2 rounded-lg border border-rose-200 text-rose-600 font-semibold">Putuskan</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeCloudModal()" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Batal</button>
+            <button type="button" onclick="saveCloudConfig()" class="px-4 py-2 rounded-lg bg-slate-900 text-white font-semibold">Simpan &amp; Tarik Data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'starcom_memo_app_v6';
+    const GAS_KEY = 'starcom_gas_webapp_url';
+    const ACTOR_KEY = 'starcom_actor_name';
+
+    let appState = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+      sourceLabel: 'Baseline Rev 4.2',
+      records: []
+    };
+    let gasWebAppUrl = localStorage.getItem(GAS_KEY) || '';
+    let actorName = localStorage.getItem(ACTOR_KEY) || '';
+
+    function fmtRp(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); }
+    function fmtShort(n) {
+      const x = Number(n) || 0;
+      if (Math.abs(x) >= 1e9) return 'Rp ' + (x / 1e9).toFixed(2).replace('.', ',') + ' M';
+      if (Math.abs(x) >= 1e6) return 'Rp ' + (x / 1e6).toFixed(1).replace('.', ',') + ' Jt';
+      return fmtRp(x);
+    }
+    function normalizeNoPo(v) { return String(v || '').trim().replace(/\s+/g, ' ').toUpperCase(); }
+    function isRetentionRecord(r) {
+      const t = [r.milestone, r.notes, r.project].filter(Boolean).join(' ').toLowerCase();
+      return /\b(retensi|retention|ret\.?|jaminan|warranty|pemeliharaan)\b/i.test(t);
+    }
+
+    function openCloudConfigModal() {
+      document.getElementById('inGasUrl').value = gasWebAppUrl;
+      document.getElementById('inActorName').value = actorName;
+      document.getElementById('cloudSyncMessage').textContent = gasWebAppUrl ? 'Terpasang: ' + gasWebAppUrl : 'Belum ada URL Web App.';
+      const m = document.getElementById('cloudModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeCloudModal() {
+      const m = document.getElementById('cloudModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function updateCloudBadge(connected, label) {
+      const dot = document.getElementById('cloudDot');
+      const lbl = document.getElementById('cloudStatusLabel');
+      dot.className = 'w-2 h-2 rounded-full ' + (connected ? 'bg-emerald-400' : 'bg-amber-400');
+      lbl.textContent = label || (connected ? 'Google Sheets Live' : 'Mode Lokal');
+    }
+    async function saveCloudConfig() {
+      gasWebAppUrl = document.getElementById('inGasUrl').value.trim();
+      actorName = document.getElementById('inActorName').value.trim();
+      localStorage.setItem(GAS_KEY, gasWebAppUrl);
+      localStorage.setItem(ACTOR_KEY, actorName);
+      if (!gasWebAppUrl) {
+        updateCloudBadge(false, 'Mode Lokal');
+        closeCloudModal();
+        return;
+      }
+      await syncFromCloud(true);
+      closeCloudModal();
+    }
+    function disconnectCloud() {
+      gasWebAppUrl = '';
+      localStorage.removeItem(GAS_KEY);
+      updateCloudBadge(false, 'Mode Lokal');
+      document.getElementById('cloudSyncMessage').textContent = 'Koneksi cloud diputus.';
+    }
+    async function syncFromCloud(showAlert) {
+      if (!gasWebAppUrl) {
+        updateCloudBadge(false, 'Mode Lokal');
+        if (showAlert) alert('URL Web App Google Sheets belum diisi.');
+        return;
+      }
+      try {
+        updateCloudBadge(false, 'Syncing...');
+        const res = await fetch(gasWebAppUrl + (gasWebAppUrl.includes('?') ? '&' : '?') + 'action=getData', { cache: 'no-store' });
+        const json = await res.json();
+        const rows = Array.isArray(json.records) ? json.records : (Array.isArray(json.data) ? json.data : []);
+        appState.records = rows;
+        appState.sourceLabel = 'Google Sheets Live';
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateCloudBadge(true, 'Google Sheets Live');
+        renderAll();
+      } catch (err) {
+        updateCloudBadge(false, 'Sync Gagal');
+        document.getElementById('cloudSyncMessage').textContent = 'Gagal tarik data: ' + err.message;
+        if (showAlert) alert('Gagal sinkronisasi Google Sheets. Pastikan deployment Web App berakses Anyone/public atau cek CORS.');
+      }
+    }
+    function handleExcelImport(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+        appState.records = rows.map((r, i) => ({
+          noPo: normalizeNoPo(r.noPo || r.No_PO || r['No PO'] || `PO-${i+1}`),
+          division: r.division || r.Divisi || 'Project Solution',
+          customer: r.customer || r.Customer || '-',
+          project: r.project || r.Project || '-',
+          milestone: r.milestone || r.Termin || '-',
+          planYear: Number(r.planYear || r.Tahun || 2026),
+          planAmount: Number(r.planAmount || r.Plan || 0),
+          poAmount: Number(r.poAmount || r.Nilai_PO || r.planAmount || 0),
+          actualMemo: Number(r.actualMemo || r.Actual || 0),
+          notes: r.notes || r.Catatan || ''
+        }));
+        appState.sourceLabel = 'Excel: ' + file.name;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        renderAll();
+      };
+      reader.readAsArrayBuffer(file);
+    }
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Memo_Tagih_Backup.json';
+      a.click();
+    }
+    function renderAll() {
+      const yr = document.getElementById('filterYear').value;
+      const div = document.getElementById('filterDivision').value;
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const rows = (appState.records || []).filter(r => {
+        const okYr = yr === 'ALL' || String(r.planYear || 2026) === yr;
+        const okDiv = div === 'ALL' || r.division === div;
+        const hay = [r.noPo, r.customer, r.project, r.milestone].join(' ').toLowerCase();
+        return okYr && okDiv && (!q || hay.includes(q));
+      });
+      const totalPlan = rows.reduce((s, r) => s + (Number(r.planAmount) || 0), 0);
+      const totalActual = rows.reduce((s, r) => s + (Number(r.actualMemo) || 0), 0);
+      const psVal = rows.filter(r => r.division === 'Project Solution').reduce((s, r) => s + (Number(r.planAmount) || 0), 0);
+      const msVal = rows.filter(r => r.division === 'Manage Service').reduce((s, r) => s + (Number(r.planAmount) || 0), 0);
+      const retVal = rows.filter(isRetentionRecord).reduce((s, r) => s + (Number(r.planAmount) || 0), 0);
+      const uniquePo = new Map();
+      rows.forEach(r => {
+        const k = normalizeNoPo(r.noPo) || r.project;
+        const amt = Number(r.poAmount || r.planAmount || 0);
+        if (!uniquePo.has(k) || amt > uniquePo.get(k)) uniquePo.set(k, amt);
+      });
+      const totalPoVal = Array.from(uniquePo.values()).reduce((s, v) => s + v, 0);
+
+      document.getElementById('dataSourceBadge').textContent = `${appState.sourceLabel} | ${rows.length} Jadwal`;
+      document.getElementById('kpiTotalPlan').textContent = fmtShort(totalPlan);
+      document.getElementById('kpiTotalSub').textContent = `${rows.length} jadwal penagihan aktif`;
+      document.getElementById('kpiActualMemo').textContent = fmtShort(totalActual);
+      document.getElementById('kpiAchPct').textContent = (totalPlan ? ((totalActual / totalPlan) * 100).toFixed(1) : '0.0') + '%';
+      document.getElementById('kpiGap').textContent = fmtShort(Math.max(0, totalPlan - totalActual));
+      document.getElementById('kpiPsVal').textContent = fmtShort(psVal);
+      document.getElementById('kpiMsVal').textContent = fmtShort(msVal);
+      document.getElementById('kpiAnnualPoCount').textContent = `${uniquePo.size} PO`;
+      document.getElementById('kpiAnnualPoValue').textContent = fmtShort(totalPoVal);
+      document.getElementById('kpiRetentionValue').textContent =
