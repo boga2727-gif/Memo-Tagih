@@ -3012,6 +3012,20 @@ function getRecordYear(rec) {
           `;
         }).join('');
     }
+function getRecordYearSafe(rec) {
+      const candidates = [
+        rec.planYear,
+        rec.plan_year,
+        rec.year,
+        rec.meta_week_iso && String(rec.meta_week_iso).slice(0, 4),
+        rec.poDate && String(rec.poDate).match(/\d{4}/)?.[0]
+      ];
+      for (const v of candidates) {
+        const n = Number(v);
+        if (n >= 2020 && n <= 2035) return n;
+      }
+      return 2026;
+    }
 
     function computeAnnualPoSummary(records, selectedYear = '2026', divisionFilter = 'ALL') {
       const poMap = new Map();
@@ -3019,16 +3033,23 @@ function getRecordYear(rec) {
       const retentionPoSet = new Set();
       let rowCount = 0;
 
-      (records || []).forEach(r => {
-        const yr = getRecordYear(r);
-        if (selectedYear !== 'ALL' && String(yr) !== String(selectedYear)) return;
-        if (divisionFilter !== 'ALL' && r.division !== divisionFilter) return;
+      const list = Array.isArray(records) ? records : [];
+      const filteredList = list.filter(r => {
+        const yr = getRecordYearSafe(r);
+        const yearOk = selectedYear === 'ALL' || String(yr) === String(selectedYear);
+        const divOk = divisionFilter === 'ALL' || !r.division || r.division === divisionFilter;
+        return yearOk && divOk;
+      });
 
+      // Fallback: jika hasil filter tahun 0 padahal records ada (mis. field tahun tidak terisi di objek), pakai records apa adanya
+      const sourceRows = filteredList.length > 0 ? filteredList : list;
+
+      sourceRows.forEach(r => {
         rowCount++;
-        const rawPo = String(r.noPo || r.id || '').trim();
+        const rawPo = String(r.noPo || r.no_po || r.poNumber || r.id || '').trim();
         const key = rawPo.toUpperCase() || `ROW-${rowCount}`;
-        const isPending = r.hasRealPo === false || /^PENDING-/i.test(rawPo);
-        const poAmt = Number(r.poAmount || 0);
+        const isPending = r.hasRealPo === false || /^PENDING-/i.test(rawPo) || !rawPo;
+        const poAmt = Number(r.poAmount ?? r.po_amount ?? r.planAmount ?? 0) || 0;
 
         if (!poMap.has(key)) {
           poMap.set(key, {
@@ -3036,7 +3057,7 @@ function getRecordYear(rec) {
             noPo: rawPo || key,
             division: r.division || '-',
             customer: r.customer || '',
-            project: r.project || '',
+            project: r.project || r.namaProject || r.contractName || '',
             isPending,
             amount: poAmt
           });
@@ -3058,7 +3079,10 @@ function getRecordYear(rec) {
         else { realCount++; realValue += item.amount; }
       });
 
-      const retentionTotal = retentionRows.reduce((s, r) => s + Number(r.planAmount || 0), 0);
+      const retentionTotal = retentionRows.reduce(
+        (s, r) => s + (Number(r.planAmount ?? r.poAmount ?? 0) || 0),
+        0
+      );
 
       return {
         totalCount: poMap.size,
