@@ -3,66 +3,153 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="data:," />
   <title>Operation Command Dashboard — Memo Tagih & BAST Lifecycle</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
     .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
     .badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+    .tab-active { background: #0f172a; color: #ffffff; }
+    .tab-inactive { background: #ffffff; color: #475569; border: 1px solid #cbd5e1; }
+    .qfilter-active { background: #1e293b; color: #ffffff; border-color: #1e293b; }
+    .qfilter-inactive { background: #ffffff; color: #475569; border-color: #cbd5e1; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+    }
+	/* Samakan tinggi & perataan seluruh tombol header termasuk Role */
+  header .header-role-box,
+  header .header-btn,
+  header select,
+  header button,
+  header > div > div:last-child > div,
+  header > div > div:last-child > button,
+  .header-controls select,
+  .header-controls button,
+  select[id*="role" i],
+  select[name*="role" i] {
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    font-size: 13px !important;
+    line-height: 1 !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* Pastikan dropdown di dalam kotak Role tidak mendorong tinggi kotak */
+  header .header-role-box select,
+  header select[id*="role" i] {
+    height: 38px !important;
+    min-height: 38px !important;
+    border: none !important;
+    background: transparent !important;
+  }
+  /* Kunci tinggi, padding, dan perataan Import Excel agar sama persis dengan tombol header lain */
+  header label[for*="excel" i],
+  header label:has(input[type="file"]),
+  header button[onclick*="Excel" i],
+  header button[id*="excel" i],
+  header .header-btn,
+  header .header-role-box {
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    vertical-align: middle !important;
+  }
+
+  header label input[type="file"] {
+    display: none !important;
+  }
   </style>
 </head>
 <body class="min-h-screen pb-12">
 
+  <!-- Top Navigation Bar -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800 shadow-sm">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg shrink-0">MT</div>
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold leading-tight truncate">Executive Billing &amp; Memo Tagih Control</h1>
-            <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-cyan-300">v9.2 Cloud Fix</span>
-          </div>
-          <p class="text-xs text-slate-400 truncate">Operation Control: Monitoring BAST, DP, Retensi &amp; Target Terbit Memo Tagih</p>
-        </div>
+    <div id="headerInner" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 transition-all">
+  <div class="flex items-center gap-3 min-w-0">
+    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg tracking-tight shrink-0">MT</div>
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-base sm:text-lg font-bold leading-tight truncate">Executive Billing &amp; Memo Tagih Control</h1>
+        <span id="versionBadge" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-bold text-cyan-300 shrink-0">v9 Cloud &amp; Mgmt View</span>
       </div>
-
-      <div class="flex flex-wrap items-center gap-1.5">
-        <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2.5 h-[36px]">
-          <span class="text-[10px] text-slate-400 mr-1 font-semibold">Role:</span>
-          <select id="activeUserRole" onchange="renderAll()" class="bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer">
-            <option value="ALL" class="bg-slate-900 text-white">Executive</option>
-            <option value="PS" class="bg-slate-900 text-blue-300">Admin PS</option>
-            <option value="MS" class="bg-slate-900 text-indigo-300">Admin MS</option>
-          </select>
-        </div>
-        <button type="button" onclick="openCloudConfigModal()" id="btnCloudStatus" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 h-[36px] rounded-lg border border-slate-700 transition flex items-center gap-1.5">
-          <span id="cloudDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="cloudStatusLabel">Mode Lokal</span>
-        </button>
-        <button type="button" onclick="syncFromCloud(true)" id="btnRefreshCloud" class="bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold px-3 h-[36px] rounded-lg transition">↻ Sync</button>
-        <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 h-[36px] rounded-lg transition flex items-center gap-1.5">
-          <span>Import Excel</span>
-          <input type="file" id="excelUpload" accept=".xlsx,.xls" class="hidden" onchange="handleExcelImport(event)" />
-        </label>
-        <button type="button" onclick="exportJsonBackup()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3 h-[36px] rounded-lg border border-slate-700 transition">Backup</button>
-      </div>
+      <p class="text-xs text-slate-400 truncate">Operation Control: Monitoring BAST, DP, Retensi &amp; Target Terbit Memo Tagih</p>
     </div>
-  </header>
+  </div>
 
-  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+  <div class="flex flex-wrap items-center gap-1.5 no-print">
+    <div id="mgmtViewerBadge" class="hidden items-center gap-1.5 bg-indigo-950/90 border border-indigo-400/40 rounded-lg px-2.5 h-[36px] text-xs font-bold text-indigo-200 whitespace-nowrap">
+      <span>Mode Manajemen (Read-Only)</span>
+    </div>
+    <div id="roleSelectorBox" class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2 h-[36px] whitespace-nowrap">
+      <span class="text-[10px] text-slate-400 mr-1 font-semibold">Role:</span>
+      <select id="activeUserRole" onchange="applyUserRole()" class="bg-transparent text-xs font-bold text-amber-300 focus:outline-none cursor-pointer">
+        <option value="ALL" class="bg-slate-900 text-white">Executive</option>
+        <option value="PS" class="bg-slate-900 text-blue-300">Admin PS</option>
+        <option value="MS" class="bg-slate-900 text-indigo-300">Admin MS</option>
+      </select>
+    </div>
+    <button onclick="openCloudConfigModal()" id="btnCloudStatus" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 h-[36px] rounded-lg border border-slate-700 transition flex items-center gap-1.5 whitespace-nowrap" title="Konfigurasi Google Sheets Web App URL">
+      <span id="cloudDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+      <span id="cloudStatusLabel">Mode Lokal</span>
+    </button>
+    <button onclick="syncFromCloud(true)" id="btnRefreshCloud" class="hidden bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition items-center justify-center whitespace-nowrap" title="Tarik data terbaru dari Google Sheets">
+      ↻ Sync
+    </button>
+    <label id="btnImportExcel" class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+      <span>Import Excel</span>
+      <input type="file" id="excelUpload" accept=".xlsx,.xls" class="hidden" />
+    </label>
+    <button id="btnHeaderNewPo" onclick="openNewPoModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+      <span>+ Input PO / MS</span>
+    </button>
+    <button onclick="toggleFullscreenMode()" id="btnFullscreen" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-2.5 h-[36px] rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap" title="Perluas layar penuh interaktif">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+      <span id="btnFullscreenLabel">Layar Penuh</span>
+    </button>
+    <button id="btnHeaderBackup" onclick="exportJsonBackup()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap">
+      Backup
+    </button>
+    <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 h-[36px] rounded-lg border border-slate-700 transition whitespace-nowrap">
+      Cetak
+    </button>
+  </div>
+</div>
+  <main id="mainContainer" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 transition-all">
+
+    <!-- Data Source Banner & Filters -->
     <div class="card p-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <span id="dataSourceBadge" class="badge bg-blue-100 text-blue-800">Dataset: Baseline Rev 4.2</span>
-        <span id="syncNotice" class="text-xs text-slate-500">Klik <b>Mode Lokal</b> untuk menghubungkan URL Web App Google Sheets.</span>
+        <span class="text-xs text-slate-500 hidden md:inline">Monitoring <b>Tanggal PO, Durasi PO, & Pipeline Penagihan</b> secara real-time.</span>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2 no-print">
         <select id="filterYear" onchange="renderAll()" class="text-xs font-bold bg-blue-50 border border-blue-300 rounded-lg px-3 py-2 text-blue-900">
-          <option value="ALL">Semua Tahun</option>
+          <option value="ALL">Semua Tahun (2026–2028)</option>
           <option value="2026" selected>Tahun Plan: 2026</option>
-          <option value="2027">Tahun Plan: 2027</option>
+          <option value="2027">Tahun Plan: 2027 (Carry-Over)</option>
           <option value="2028">Tahun Plan: 2028</option>
         </select>
         <select id="filterDivision" onchange="renderAll()" class="text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-700">
@@ -70,93 +157,780 @@
           <option value="Project Solution">Project Solution</option>
           <option value="Manage Service">Manage Service</option>
         </select>
-        <input type="text" id="searchInput" oninput="renderAll()" placeholder="Cari Customer / No PO / Project..." class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 w-56" />
+        <select id="filterMonth" onchange="renderAll()" class="text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-700">
+          <option value="ALL">Semua Bulan Plan Rilis</option>
+          <option value="January">January</option>
+          <option value="February">February</option>
+          <option value="March">March</option>
+          <option value="April">April</option>
+          <option value="May">May</option>
+          <option value="June">June</option>
+          <option value="July">July</option>
+          <option value="August">August</option>
+          <option value="September">September</option>
+          <option value="October">October</option>
+          <option value="November">November</option>
+          <option value="December">December</option>
+          <option value="Belum Dijadwalkan">Belum Dijadwalkan (Jeda BAST)</option>
+		  </select>
+		  <select id="filterMetaWeek" onchange="renderAll()" class="text-xs font-bold bg-indigo-50 border border-indigo-300 rounded-lg px-3 py-2 text-indigo-900">
+            <option value="ALL">Semua Week META</option>
+            <option value="CURRENT">Minggu Ini (Aktif)</option>
+  
+        </select>
+<select id="filterMetaStatus" onchange="renderAll()" class="text-xs font-medium bg-white text-slate-800 border border-slate-300 rounded-lg px-3 py-2">
+  <option value="ALL" class="text-slate-900 bg-white">Semua Status META</option>
+  <option value="ISSUED" class="text-slate-900 bg-white">Sudah Terbit META</option>
+  <option value="PENDING" class="text-slate-900 bg-white">Akan di-META-kan (Sisa)</option>
+</select>
+        <input type="text" id="searchInput" oninput="renderAll()" placeholder="Cari Customer / No PO / Project..." class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
       </div>
     </div>
 
+    <!-- Executive KPI Cards -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="card p-5 border-l-4 border-l-slate-800">
-        <div class="text-xs font-semibold text-slate-500 uppercase">Total Plan Tagih</div>
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Plan Tagih</div>
         <div id="kpiTotalPlan" class="text-2xl font-extrabold text-slate-900 mt-1">Rp 0</div>
         <div id="kpiTotalSub" class="text-xs text-slate-500 mt-2">0 jadwal penagihan aktif</div>
       </div>
+
       <div class="card p-5 border-l-4 border-l-emerald-600">
-        <div class="text-xs font-semibold text-slate-500 uppercase">Actual Memo Terbit</div>
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Actual Memo Terbit</div>
         <div id="kpiActualMemo" class="text-2xl font-extrabold text-emerald-700 mt-1">Rp 0</div>
-        <div id="kpiAchPct" class="text-xs font-bold text-emerald-700 mt-2">0%</div>
-      </div>
-      <div class="card p-5 border-l-4 border-l-amber-500">
-        <div class="text-xs font-semibold text-slate-500 uppercase">Sisa Gap / Pipeline Tagih</div>
-        <div id="kpiGap" class="text-2xl font-extrabold text-amber-700 mt-1">Rp 0</div>
-      </div>
-      <div class="card p-5 border-l-4 border-l-blue-600">
-        <div class="text-xs font-semibold text-slate-500 uppercase">Komposisi PS vs MS</div>
-        <div class="mt-1.5 space-y-1 text-xs">
-          <div class="flex justify-between"><span>Project Solution:</span><span id="kpiPsVal" class="font-bold">Rp 0</span></div>
-          <div class="flex justify-between"><span>Manage Service:</span><span id="kpiMsVal" class="font-bold">Rp 0</span></div>
+        <div class="flex items-center gap-2 mt-2">
+          <div class="w-full bg-slate-200 rounded-full h-1.5">
+            <div id="kpiAchBar" class="bg-emerald-600 h-1.5 rounded-full" style="width: 0%"></div>
+          </div>
+          <span id="kpiAchPct" class="text-xs font-bold text-emerald-700">0%</span>
         </div>
       </div>
-    </section>
 
+      <div class="card p-5 border-l-4 border-l-amber-500">
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Sisa Gap / Pipeline Tagih</div>
+        <div id="kpiGap" class="text-2xl font-extrabold text-amber-700 mt-1">Rp 0</div>
+        <div id="kpiGapSub" class="text-xs text-slate-500 mt-2">Menunggu BAST / jadwal rilis</div>
+      </div>
+
+      <div class="card p-5 border-l-4 border-l-blue-600">
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Komposisi PS vs MS</div>
+        <div class="mt-1.5 space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="font-medium text-blue-700">Project Solution:</span>
+            <span id="kpiPsVal" class="font-bold text-slate-800">Rp 0</span>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span class="font-medium text-indigo-700">Manage Service:</span>
+            <span id="kpiMsVal" class="font-bold text-slate-800">Rp 0</span>
+          </div>
+        </div>
+        <div id="kpiLagBadge" class="text-[11px] text-indigo-700 font-medium mt-2">0 jadwal MS rilis lintas bulan</div>
+      </div>
+    </section>
+<!-- Ringkasan PO Tahunan (Deduplikasi No PO) & Retensi Project -->
     <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="card p-4 border-l-4 border-l-cyan-600">
-        <div class="text-xs font-semibold text-slate-500 uppercase">Jumlah PO</div>
-        <div id="kpiAnnualPoCount" class="text-2xl font-extrabold text-slate-900 mt-1">0 PO</div>
+      <div class="card p-4 border-l-4 border-l-cyan-600 flex items-center justify-between gap-4">
+        <div>
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Jumlah PO (<span id="kpiAnnualPoYearLabel">2026</span>)
+          </div>
+          <div id="kpiAnnualPoCount" class="text-2xl font-extrabold text-slate-900 mt-1">0 PO</div>
+          <div id="kpiAnnualPoCountSub" class="text-xs text-slate-500 mt-1">
+            Resmi: 0 • Pending: 0 • 0 baris jadwal
+          </div>
+        </div>
+        <span class="badge bg-cyan-100 text-cyan-800 shrink-0">Unik No PO</span>
       </div>
-      <div class="card p-4 border-l-4 border-l-violet-600">
-        <div class="text-xs font-semibold text-slate-500 uppercase">Total Nilai PO</div>
-        <div id="kpiAnnualPoValue" class="text-2xl font-extrabold text-violet-900 mt-1">Rp 0</div>
+
+      <div onclick="toggleAnnualPoDetail()" class="card p-4 border-l-4 border-l-violet-600 flex items-center justify-between gap-4 cursor-pointer hover:bg-violet-50/40 transition" title="Klik untuk melihat rincian masing-masing PO">
+        <div>
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Total Nilai PO (<span id="kpiAnnualPoValYearLabel">2026</span>)
+          </div>
+          <div id="kpiAnnualPoValue" class="text-2xl font-extrabold text-violet-900 mt-1">Rp 0</div>
+          <div id="kpiAnnualPoValueSub" class="text-xs text-slate-500 mt-1">
+            Resmi: Rp 0 • Pending: Rp 0
+          </div>
+          <div class="text-[11px] font-semibold text-violet-700 mt-1">Klik untuk rincian PO ▾</div>
+        </div>
+        <span class="badge bg-violet-100 text-violet-800 shrink-0">Tahunan</span>
       </div>
-      <div class="card p-4 border-l-4 border-l-rose-600">
-        <div class="text-xs font-semibold text-slate-500 uppercase">Retensi Project</div>
-        <div id="kpiRetentionValue" class="text-2xl font-extrabold text-rose-700 mt-1">Rp 0</div>
+
+      <div id="kpiRetentionCard" onclick="toggleRetentionDetail()" class="card p-4 border-l-4 border-l-rose-600 flex items-center justify-between gap-4 cursor-pointer hover:bg-rose-50/40 transition" title="Klik untuk melihat rincian retensi">
+        <div>
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Retensi Project (<span id="kpiRetentionYearLabel">2026</span>)
+          </div>
+          <div id="kpiRetentionValue" class="text-2xl font-extrabold text-rose-700 mt-1">Rp 0</div>
+          <div id="kpiRetentionSub" class="text-xs text-slate-500 mt-1">
+            0 PO / 0 termin retensi
+          </div>
+          <div class="text-[11px] font-semibold text-rose-700 mt-1">Klik untuk rincian retensi ▾</div>
+        </div>
+        <span class="badge bg-rose-100 text-rose-800 shrink-0">Retensi</span>
       </div>
     </section>
 
-    <div class="card p-5">
-      <h2 class="text-sm font-bold text-slate-900 mb-3">Daftar Jadwal Memo Tagih</h2>
-      <div class="overflow-x-auto">
+    <!-- Panel Rincian Total Nilai PO (Muncul saat kartu Total Nilai PO diklik) -->
+    <div id="annualPoDetailPanel" class="hidden card p-4 border border-violet-200 bg-violet-50/30">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Rincian Masing-Masing PO (<span id="annualPoDetailYearLabel">2026</span>)</h3>
+          <p class="text-xs text-slate-500">Daftar unik berdasarkan No PO beserta nama Project / Manage Service dan nilai PO</p>
+        </div>
+        <button type="button" onclick="toggleAnnualPoDetail()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded border border-slate-300 bg-white">Tutup ✕</button>
+      </div>
+      <div class="overflow-auto max-h-96 border border-slate-200 rounded-lg bg-white">
         <table class="w-full text-left border-collapse text-xs">
-          <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+          <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
             <tr>
-              <th class="py-2.5 px-3">No PO</th>
-              <th class="py-2.5 px-3">Divisi</th>
-              <th class="py-2.5 px-3">Customer / Project</th>
-              <th class="py-2.5 px-3">Termin</th>
-              <th class="py-2.5 px-3 text-right">Plan</th>
-              <th class="py-2.5 px-3 text-right">Actual Memo</th>
+              <th class="py-2 px-3">No PO</th>
+              <th class="py-2 px-3">Divisi</th>
+              <th class="py-2 px-3">Customer / Nama Project atau Manage Service</th>
+              <th class="py-2 px-3 text-center">Status</th>
+              <th class="py-2 px-3 text-right">Nilai PO</th>
             </tr>
           </thead>
-          <tbody id="ledgerBody" class="divide-y divide-slate-100"></tbody>
+          <tbody id="annualPoDetailBody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
     </div>
+
+    <!-- Panel Rincian Retensi (Muncul saat kartu Retensi diklik) -->
+    <div id="retentionDetailPanel" class="hidden card p-4 border border-rose-200 bg-rose-50/30">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Rincian Retensi Project (<span id="retentionDetailYearLabel">2026</span>)</h3>
+          <p class="text-xs text-slate-500">Daftar seluruh termin retensi beserta nilai dan masa akhir retensi</p>
+        </div>
+        <button type="button" onclick="toggleRetentionDetail()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded border border-slate-300 bg-white">Tutup ✕</button>
+      </div>
+      <div class="overflow-auto max-h-96 border border-slate-200 rounded-lg bg-white">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+            <tr>
+              <th class="py-2 px-3">No PO</th>
+              <th class="py-2 px-3">Customer / Nama Project</th>
+              <th class="py-2 px-3">Termin / Milestone</th>
+              <th class="py-2 px-3">Masa Akhir Retensi</th>
+              <th class="py-2 px-3 text-right">Nilai Retensi</th>
+              <th class="py-2 px-3 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody id="retentionDetailBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+	<div id="metaOverdueBanner" class="hidden"></div>
+<section id="metaWeeklyCard" class="card p-4 space-y-3 no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Jadwal &amp; Target Mingguan Memo Tagih (META)</h2>
+            <p class="text-xs text-slate-500">Acuan target dan realisasi masuk META per minggu berdasarkan Plan Year & Plan Week</p>
+          </div>
+          <span id="metaActiveWeekBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Week Aktif: -</span>
+        </div>
+
+ <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+    <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <div class="text-[11px] font-semibold text-slate-500">TARGET META MINGGU INI</div>
+      <div id="kpiWeekTarget" class="text-lg font-extrabold text-slate-900 mt-0.5">Rp 0</div>
+      <div id="kpiWeekCount" class="text-[11px] text-slate-500 mt-0.5">0 jadwal termin</div>
+    </div>
+
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+      <div class="text-[11px] font-semibold text-emerald-700">SUDAH TERBIT META</div>
+      <div id="kpiWeekIssued" class="text-lg font-extrabold text-emerald-700 mt-0.5">Rp 0</div>
+      <div id="kpiWeekIssuedPct" class="text-[11px] text-emerald-700/80 mt-0.5">0% tercapai</div>
+    </div>
+
+    <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+      <div class="text-[11px] font-semibold text-amber-700">SISA TARGET MINGGU INI</div>
+      <div id="kpiWeekRemaining" class="text-lg font-extrabold text-amber-700 mt-0.5">Rp 0</div>
+      <div id="kpiWeekRemainingNote" class="text-[11px] text-amber-700/80 mt-0.5">Perlu kawalan PS / MS</div>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-xs border-collapse">
+      <thead>
+        <tr class="border-b border-slate-200 text-left text-slate-500">
+          <th class="py-2 pr-3">Week</th>
+          <th class="py-2 px-3 text-right">Target META</th>
+          <th class="py-2 px-3 text-right">Sudah Terbit</th>
+          <th class="py-2 px-3 text-right">Sisa</th>
+          <th class="py-2 pl-3 text-center">Jumlah</th>
+        </tr>
+      </thead>
+      <tbody id="metaWeeklyTableBody" class="divide-y divide-slate-100"></tbody>
+    </table>
+  </div>
+</section>
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap gap-2 no-print">
+      <button onclick="switchTab('exec')" id="tab-exec" class="tab-active text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+        1. Executive Overview & Tren Bulanan
+      </button>
+      <button onclick="switchTab('po')" id="tab-po" class="tab-inactive text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+        2. Executive PO Pipeline & Milestone
+      </button>
+      <button onclick="switchTab('ms')" id="tab-ms" class="tab-inactive text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+        3. Manage Service Handover & Jeda Rilis
+      </button>
+      <button onclick="switchTab('ledger')" id="tab-ledger" class="tab-inactive text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+        4. Detail Jadwal & Update Realisasi
+      </button>
+    </div>
+
+    <!-- TAB 1: EXECUTIVE OVERVIEW -->
+    <div id="view-exec" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 id="monthlyChartTitle" class="text-sm font-bold text-slate-900">Plan vs Actual Memo per Bulan (2026)</h2>
+              <p class="text-xs text-slate-500">Perbandingan rencana penagihan Project Solution, Manage Service, dan realisasi memo</p>
+            </div>
+          </div>
+          <div class="h-72">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5 flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Status Pipeline Penagihan</h2>
+            <p class="text-xs text-slate-500 mb-4">Distribusi nilai berdasarkan tahapan dokumen & serah terima</p>
+            <div class="h-52">
+              <canvas id="stageDoughnut"></canvas>
+            </div>
+          </div>
+          <div id="execInsights" class="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-600"></div>
+        </div>
+      </div>
+
+      <!-- Top Customers Summary -->
+      <div class="card p-5">
+        <h3 class="text-sm font-bold text-slate-900 mb-1">Top 10 Customer Berdasarkan Nilai Rencana Penagihan</h3>
+        <p class="text-xs text-slate-500 mb-4">Akumulasi nilai PO/Plan, realisasi memo terbit, serta sisa gap penagihan per pelanggan</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                <th class="py-2.5 px-3">Customer</th>
+                <th class="py-2.5 px-3">Kategori</th>
+                <th class="py-2.5 px-3 text-center">Jml Termin/Jadwal</th>
+                <th class="py-2.5 px-3 text-right">Total Plan</th>
+                <th class="py-2.5 px-3 text-right">Actual Memo</th>
+                <th class="py-2.5 px-3 text-right">Sisa Gap</th>
+                <th class="py-2.5 px-3 text-right">Realisasi</th>
+              </tr>
+            </thead>
+            <tbody id="topCustomerTable" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: EXECUTIVE PO PIPELINE & MILESTONE STEPPER -->
+    <div id="view-po" class="hidden space-y-5">
+      <!-- Top Executive Banner -->
+      <div class="card p-5 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px] font-bold uppercase tracking-wider border border-blue-400/30">Executive PO Watch</span>
+              <span class="text-xs text-slate-300" id="poCurrentMonthBadge">Periode Evaluasi: Desember 2026</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-bold mt-1">Pipeline Penagihan PO, Countdown Durasi & Status BAST</h2>
+            <p class="text-xs text-slate-300 mt-0.5">Visualisasi progres termin per PO (DP ➔ BAST 1 ➔ Retensi) beserta indikator risiko masa berlaku PO.</p>
+          </div>
+          <button onclick="openNewPoModal('PS')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition no-print">
+            + Input PO Baru & Split Termin
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Executive PO KPI Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="poExecutiveKpis"></div>
+
+      <!-- Actionable Quick Filters with Subtotals -->
+      <div class="card p-4 space-y-3 no-print">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5" id="poQuickFilterBar">
+          <button onclick="setPoQuickFilter('ALL')" id="qf-ALL" class="qfilter-inactive text-left px-3.5 py-2.5 rounded-xl border transition flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1.5 w-full">
+              <span class="text-xs font-bold">Semua PO (<span id="qfCount-ALL">0</span>)</span>
+            </div>
+            <div id="qfSub-ALL" class="text-sm font-extrabold mt-1 text-slate-800">Rp 0</div>
+            <div class="text-[10px] opacity-75 mt-0.5">Total nilai kontrak PO</div>
+          </button>
+
+          <button onclick="setPoQuickFilter('ESCALATION')" id="qf-ESCALATION" class="qfilter-inactive text-left px-3.5 py-2.5 rounded-xl border transition flex flex-col justify-between">
+            <div class="flex items-center gap-1.5 w-full">
+              <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+              <span class="text-xs font-bold">Butuh Eskalasi (<span id="qfCount-ESCALATION">0</span>)</span>
+            </div>
+            <div id="qfSub-ESCALATION" class="text-sm font-extrabold mt-1 text-rose-700">Rp 0</div>
+            <div class="text-[10px] opacity-75 mt-0.5">Subtotal sisa tertahan/overdue</div>
+          </button>
+
+          <button onclick="setPoQuickFilter('DUE_NOW')" id="qf-DUE_NOW" class="qfilter-inactive text-left px-3.5 py-2.5 rounded-xl border transition flex flex-col justify-between">
+            <div class="flex items-center gap-1.5 w-full">
+              <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+              <span class="text-xs font-bold">Jatuh Tempo Bulan Ini (<span id="qfCount-DUE_NOW">0</span>)</span>
+            </div>
+            <div id="qfSub-DUE_NOW" class="text-sm font-extrabold mt-1 text-amber-700">Rp 0</div>
+            <div class="text-[10px] opacity-75 mt-0.5">Subtotal wajib rilis Des</div>
+          </button>
+
+          <button onclick="setPoQuickFilter('PENDING')" id="qf-PENDING" class="qfilter-inactive text-left px-3.5 py-2.5 rounded-xl border transition flex flex-col justify-between">
+            <div class="flex items-center gap-1.5 w-full">
+              <span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
+              <span class="text-xs font-bold">Dalam Progres (<span id="qfCount-PENDING">0</span>)</span>
+            </div>
+            <div id="qfSub-PENDING" class="text-sm font-extrabold mt-1 text-blue-700">Rp 0</div>
+            <div class="text-[10px] opacity-75 mt-0.5">Subtotal tunggu BAST/jadwal</div>
+          </button>
+
+          <button onclick="setPoQuickFilter('COMPLETED')" id="qf-COMPLETED" class="qfilter-inactive text-left px-3.5 py-2.5 rounded-xl border transition flex flex-col justify-between">
+            <div class="flex items-center gap-1.5 w-full">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="text-xs font-bold">100% Memo Terbit (<span id="qfCount-COMPLETED">0</span>)</span>
+            </div>
+            <div id="qfSub-COMPLETED" class="text-sm font-extrabold mt-1 text-emerald-700">Rp 0</div>
+            <div class="text-[10px] opacity-75 mt-0.5">Subtotal memo lunas terbit</div>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-semibold text-slate-600 mr-1">Filter Waktu PO:</span>
+            <button onclick="setPoTimeMode('ALL')" id="poTime-ALL" class="bg-slate-800 text-white text-[11px] font-semibold px-2.5 py-1 rounded-md transition">Semua</button>
+            <button onclick="setPoTimeMode('YEAR')" id="poTime-YEAR" class="bg-slate-100 text-slate-700 hover:bg-slate-200 text-[11px] font-semibold px-2.5 py-1 rounded-md transition">PO Per Tahun</button>
+            <select id="poYearSelect" onchange="renderAll()" class="hidden text-[11px] font-semibold bg-white border border-slate-300 rounded-md px-2 py-1 text-slate-800">
+              <option value="2026">2026</option>
+              <option value="2025">2025</option>
+              <option value="2027">2027</option>
+            </select>
+            <button onclick="setPoTimeMode('MONTH')" id="poTime-MONTH" class="bg-slate-100 text-slate-700 hover:bg-slate-200 text-[11px] font-semibold px-2.5 py-1 rounded-md transition">PO Per Bulan</button>
+            <select id="poMonthSelect" onchange="renderAll()" class="hidden text-[11px] font-semibold bg-white border border-slate-300 rounded-md px-2 py-1 text-slate-800">
+              <option value="January">January</option>
+              <option value="February">February</option>
+              <option value="March">March</option>
+              <option value="April">April</option>
+              <option value="May">May</option>
+              <option value="June">June</option>
+              <option value="July">July</option>
+              <option value="August">August</option>
+              <option value="September">September</option>
+              <option value="October">October</option>
+              <option value="November">November</option>
+              <option value="December" selected>December</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="poActiveSelectionLabel">Klik salah satu tombol kategori di atas untuk menampilkan rincian PO.</span>
+            <button onclick="setPoQuickFilter(null)" id="poClearSelectionBtn" class="hidden text-rose-600 font-semibold hover:underline">Tutup Rincian PO</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PO Cards with Horizontal Milestone Stepper -->
+      <div id="poGroupedContainer" class="space-y-4"></div>
+    </div>
+
+    <!-- TAB 3: MANAGE SERVICE HANDOVER & JEDA RILIS -->
+    <div id="view-ms" class="hidden space-y-6">
+      <div class="card p-3 bg-indigo-50/70 border-indigo-200 flex flex-wrap items-center justify-between gap-2.5 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="setMsPeriodMode('ALL')" id="msMode-ALL" class="bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+            Semua Periode
+          </button>
+          <button onclick="setMsPeriodMode('YEAR')" id="msMode-YEAR" class="bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+            PO Per Tahun
+          </button>
+          <select id="msYearSelect" onchange="renderAll()" class="hidden text-xs font-semibold bg-white border border-indigo-300 rounded-lg px-2.5 py-1.5 text-indigo-900">
+            <option value="2026">Tahun 2026</option>
+            <option value="2025">Tahun 2025</option>
+            <option value="2027">Tahun 2027</option>
+          </select>
+          <button onclick="setMsPeriodMode('MONTH')" id="msMode-MONTH" class="bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+            PO Per Bulan
+          </button>
+          <select id="msMonthSelect" onchange="renderAll()" class="hidden text-xs font-semibold bg-white border border-indigo-300 rounded-lg px-2.5 py-1.5 text-indigo-900">
+            <option value="January">January</option>
+            <option value="February">February</option>
+            <option value="March">March</option>
+            <option value="April">April</option>
+            <option value="May">May</option>
+            <option value="June">June</option>
+            <option value="July">July</option>
+            <option value="August">August</option>
+            <option value="September">September</option>
+            <option value="October">October</option>
+            <option value="November">November</option>
+            <option value="December" selected>December</option>
+          </select>
+        </div>
+        <button onclick="openNewPoModal('MS')" class="bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg shadow-sm">
+          + Buat Jadwal Recurring MS
+        </button>
+      </div>
+
+      <!-- MS Lag Matrix Summary -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="msSummaryCards"></div>
+
+      <!-- MS Service Group Table -->
+      <div class="card p-5">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Matriks Layanan Manage Service & Status Serah Terima</h3>
+        <div class="overflow-auto max-h-[520px] border border-slate-200/80 rounded-lg">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 z-10 bg-slate-50 shadow-sm">
+              <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                <th class="py-2.5 px-3">Customer & Layanan</th>
+                <th class="py-2.5 px-3">Info PO (Tgl & Durasi)</th>
+                <th class="py-2.5 px-3">Pola Rilis & Jeda BAST</th>
+                <th class="py-2.5 px-3 text-right">Porsi 2026</th>
+                <th class="py-2.5 px-3 text-right">Carry-Over 2027+</th>
+                <th class="py-2.5 px-3 text-right">Actual Memo</th>
+                <th class="py-2.5 px-3">Status Handover / Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="msServiceTable" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Active MS Contracts -->
+      <div class="card p-5">
+        <h3 class="text-sm font-bold text-slate-900 mb-1">Daftar Kontrak Manage Service (Sheet Contract_MS)</h3>
+        <p class="text-xs text-slate-500 mb-3">Referensi tanggal BAST mulai kontrak dan masa berakhir kontrak SLA/Sewa</p>
+        <div class="overflow-x-auto max-h-80">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-slate-50">
+              <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                <th class="py-2 px-3">No Project</th>
+                <th class="py-2 px-3">Kategori</th>
+                <th class="py-2 px-3">Deskripsi Kontrak</th>
+                <th class="py-2 px-3">No BAST</th>
+                <th class="py-2 px-3">Start (BAST)</th>
+                <th class="py-2 px-3">End Contract</th>
+              </tr>
+            </thead>
+            <tbody id="contractTable" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: DETAIL LEDGER & UPDATE REALISASI -->
+    <div id="view-ledger" class="hidden space-y-4">
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Buku Besar Jadwal Memo Tagih (Master_Tagih)</h2>
+            <p class="text-xs text-slate-500">Mencakup <b>Nomor PO, Tanggal PO, dan Durasi PO</b>. Klik tombol <b>Update</b> untuk memperbarui realisasi atau detail PO.</p>
+          </div>
+          <span id="ledgerCount" class="text-xs font-semibold text-slate-600">Menampilkan 0 baris</span>
+        </div>
+        <div class="overflow-auto max-h-[560px] border border-slate-200/80 rounded-lg">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 z-10 bg-slate-50 shadow-sm">
+              <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase bg-slate-50">
+                <th class="py-2.5 px-2.5">ID</th>
+                <th class="py-2.5 px-2.5">Divisi</th>
+                <th class="py-2.5 px-2.5">Detail PO (No • Tgl • Durasi)</th>
+                <th class="py-2.5 px-2.5">Customer / Project</th>
+                <th class="py-2.5 px-2.5">Termin / Layanan</th>
+                <th class="py-2.5 px-2.5">Plan Rilis</th>
+                <th class="py-2.5 px-2.5 text-right">Plan Amount</th>
+                <th class="py-2.5 px-2.5 text-right">Actual Memo</th>
+                <th class="py-2.5 px-2.5">Status</th>
+                <th class="py-2.5 px-2.5 text-center no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
   </main>
 
+  <!-- MODAL: INPUT PO BARU (SPLIT TERMIN PS ATAU RECURRING MS) -->
+  <div id="newPoModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+        <h3 class="text-base font-bold text-slate-900">Input PO Baru & Rencana Memo Tagih</h3>
+        <button onclick="closeModal('newPoModal')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Tipe PO / Divisi</label>
+            <select id="inType" onchange="togglePoFormType()" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-medium">
+              <option value="PS">Project Solution (Split DP • BAST 1 • Retensi)</option>
+              <option value="MS">Manage Service (Jeda Implementasi → Recurring)</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Unit Sales</label>
+            <select id="inSales" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+              <option value="ITSOL">ITSOL</option>
+              <option value="OMG">OMG</option>
+              <option value="ENTERPRISE">ENTERPRISE</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Baris 1 PO: Nomor PO, Tanggal PO, Durasi PO -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Nomor PO</label>
+            <input type="text" id="inNoPo" placeholder="Contoh: PO/2026/0891" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Tanggal PO</label>
+            <input type="date" id="inPoDate" oninput="updatePoEndPreview()" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Durasi PO</label>
+            <div class="flex gap-1.5">
+              <input type="number" id="inPoDuration" value="6" min="1" oninput="syncDurationToMs(); updatePoEndPreview();" class="w-20 border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-semibold" />
+              <select id="inPoDurationUnit" onchange="syncDurationToMs(); updatePoEndPreview();" class="flex-1 border border-slate-300 rounded-lg px-2 py-2 bg-white">
+                <option value="Bulan" selected>Bulan</option>
+                <option value="Hari">Hari</option>
+              </select>
+            </div>
+            <div id="inPoEndPreview" class="text-[10px] text-blue-700 font-medium mt-1">Estimasi Selesai: -</div>
+          </div>
+        </div>
+
+        <!-- Baris 2 PO: Customer & Total Nilai PO -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Customer</label>
+            <input type="text" id="inCustomer" placeholder="Contoh: PT XLSmart / Telkom" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Total Nilai PO (Rp)</label>
+            <input type="number" id="inPoTotal" value="1000000000" oninput="recalcSplitPreview()" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          </div>
+        </div>
+
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Nama Project / Layanan</label>
+          <input type="text" id="inProject" placeholder="Contoh: Pengadaan & Instalasi CCTV + MS 12 Bulan" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+
+        <!-- FORM PROJECT SOLUTION SPLIT TERMIN -->
+        <div id="formPsSection" class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-blue-900">Skema Termin Penagihan Project Solution</div>
+            <span class="text-[10px] text-blue-700">Isi <b>0</b> jika tanpa DP atau tanpa Retensi</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-white p-3 rounded-lg border border-blue-100">
+              <div class="font-bold text-slate-800 mb-1">1. Termin DP (%)</div>
+              <input type="number" id="psDpPct" value="30" min="0" max="100" oninput="recalcSplitPreview()" class="w-full border border-slate-300 rounded px-2 py-1 mb-1.5" />
+              <select id="psDpMonth" class="w-full border border-slate-300 rounded px-2 py-1 text-[11px]"></select>
+              <div id="psDpRp" class="text-[11px] font-bold text-blue-700 mt-1">Rp 300.000.000</div>
+            </div>
+            <div class="bg-white p-3 rounded-lg border border-blue-100">
+              <div class="font-bold text-slate-800 mb-1">2. Termin BAST 1 (%)</div>
+              <input type="number" id="psBastPct" value="65" min="0" max="100" oninput="recalcSplitPreview()" class="w-full border border-slate-300 rounded px-2 py-1 mb-1.5" />
+              <select id="psBastMonth" class="w-full border border-slate-300 rounded px-2 py-1 text-[11px]"></select>
+              <div id="psBastRp" class="text-[11px] font-bold text-blue-700 mt-1">Rp 650.000.000</div>
+            </div>
+            <div class="bg-white p-3 rounded-lg border border-blue-100">
+              <div class="font-bold text-slate-800 mb-1">3. Termin Retensi (%)</div>
+              <input type="number" id="psRetPct" value="5" min="0" max="100" oninput="recalcSplitPreview()" class="w-full border border-slate-300 rounded px-2 py-1 mb-1.5" />
+              <select id="psRetMonth" class="w-full border border-slate-300 rounded px-2 py-1 text-[11px]"></select>
+              <div id="psRetRp" class="text-[11px] font-bold text-blue-700 mt-1">Rp 50.000.000</div>
+            </div>
+          </div>
+          <div id="splitPctWarn" class="text-[11px] font-semibold text-emerald-700">Total Persentase: 100% (Valid)</div>
+        </div>
+
+        <!-- FORM MANAGE SERVICE HANDOVER LAG & MULTI-YEAR -->
+        <div id="formMsSection" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-indigo-900">Jadwal Implementasi, Jeda BAST & Lintas Tahun (Multi-Year)</div>
+            <span class="text-[10px] font-semibold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">Otomatis Pisah Tahun 2026 vs 2027+</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Bulan Mulai Layanan</label>
+              <select id="msStartMonth" onchange="updateMsSplitPreview()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"></select>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Tahun Mulai</label>
+              <select id="msStartYear" onchange="updateMsSplitPreview()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-semibold">
+                <option value="2026" selected>2026</option>
+                <option value="2027">2027</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Durasi Kontrak (Bln)</label>
+              <input type="number" id="msMonths" value="18" min="1" max="60" oninput="updateMsSplitPreview()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-bold text-indigo-900" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Jeda Rilis (Jeda BAST)</label>
+              <select id="msLag" onchange="updateMsSplitPreview()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="0">0 Bln (Bulan Layanan)</option>
+                <option value="1" selected>+1 Bln (Jeda BAST 1 Bln)</option>
+                <option value="2">+2 Bln (Jeda BAST 2 Bln)</option>
+                <option value="3">+3 Bln (Jeda BAST 3 Bln)</option>
+              </select>
+            </div>
+          </div>
+          <div id="msMultiYearPreview" class="bg-white p-3 rounded-lg border border-indigo-200 text-[11px] space-y-1 text-slate-700"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button onclick="closeModal('newPoModal')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Batal</button>
+          <button onclick="saveNewPo()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold">Simpan ke Jadwal Tagih</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT / UPDATE REALISASI & PO -->
+  <div id="editModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+        <h3 class="text-base font-bold text-slate-900">Update Realisasi & Atribut PO</h3>
+        <button onclick="closeModal('editModal')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <input type="hidden" id="edId" />
+        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+          <div id="edTitle" class="font-bold text-slate-900"></div>
+          <div id="edSub" class="text-slate-500 mt-0.5"></div>
+        </div>
+
+        <!-- Edit Nomor PO, Tanggal PO, Durasi PO -->
+        <div class="grid grid-cols-3 gap-2.5 bg-blue-50/50 p-2.5 rounded-lg border border-blue-100">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Nomor PO</label>
+            <input type="text" id="edNoPo" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Tanggal PO</label>
+            <input type="date" id="edPoDate" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Durasi PO</label>
+            <div class="flex gap-1">
+              <input type="number" id="edPoDuration" min="0" class="w-14 border border-slate-300 rounded-lg px-2 py-1.5 bg-white" />
+              <select id="edPoDurationUnit" class="flex-1 border border-slate-300 rounded-lg px-1.5 py-1.5 bg-white">
+                <option value="Bulan">Bln</option>
+                <option value="Hari">Hari</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Termin / Milestone</label>
+            <input type="text" id="edMilestone" class="w-full border border-slate-300 rounded-lg px-2.5 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Bulan Plan Rilis</label>
+            <select id="edPlanPeriod" class="w-full border border-slate-300 rounded-lg px-2.5 py-2"></select>
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Tahun Plan Rilis</label>
+            <select id="edPlanYear" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-semibold">
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+              <option value="2028">2028</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Plan Amount (Rp)</label>
+            <input type="number" id="edPlanAmt" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Actual Memo Terbit (Rp)</label>
+            <input type="number" id="edActualMemo" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold text-emerald-700" />
+          </div>
+        </div>
+
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Catatan / Status BAST & Handover</label>
+          <input type="text" id="edNotes" placeholder="Contoh: BAST1 ditandatangani, memo rilis minggu ke-4" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-200">
+          <div class="flex items-center gap-3">
+            <button onclick="fillFullActual()" class="text-emerald-700 font-semibold hover:underline">Set 100% Plan</button>
+            <button onclick="deleteCurrentRecord()" class="text-rose-600 font-semibold hover:underline">Hapus Baris</button>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="closeModal('editModal')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Batal</button>
+            <button onclick="saveEditRecord()" class="px-4 py-2 rounded-lg bg-slate-900 text-white font-semibold">Simpan Perubahan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL: KONFIGURASI GOOGLE SHEETS CLOUD SYNC -->
   <div id="cloudModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl space-y-4">
       <div class="flex justify-between items-center border-b border-slate-200 pb-3">
         <div>
-          <h3 class="text-base font-bold text-slate-900">Koneksi Google Sheets (Apps Script)</h3>
-          <p class="text-xs text-slate-500">Tempel URL Web App deployment Anda (<code>/exec</code>)</p>
+          <h3 class="text-base font-bold text-slate-900">Koneksi Database Google Sheets (Apps Script)</h3>
+          <p class="text-xs text-slate-500">Sinkronisasi real-time antara Admin Project Solution, Admin Manage Service & Executive</p>
         </div>
-        <button type="button" onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+        <button onclick="closeModal('cloudModal')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
       </div>
+
       <div class="space-y-3 text-xs">
-        <div>
-          <label class="font-semibold text-slate-700 block mb-1">Web App URL</label>
-          <input type="url" id="inGasUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-[11px]" />
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-blue-900 space-y-1">
+          <div class="font-bold">Cara Menghubungkan:</div>
+          <ol class="list-decimal ml-4 space-y-0.5 text-[11px]">
+            <li>Paste kode <b>Code.gs</b> ke Google Apps Script di Google Sheets Anda.</li>
+            <li>Deploy sebagai <b>Web App</b> (Execute as: <i>Me</i>, Who has access: <i>Anyone</i>).</li>
+            <li>Salin URL Web App (berakhiran <code>/exec</code>) dan tempel di kolom bawah ini.</li>
+          </ol>
         </div>
+
         <div>
-          <label class="font-semibold text-slate-700 block mb-1">Nama Operator</label>
-          <input type="text" id="inActorName" placeholder="Boga Djatikusumah" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          <label class="font-semibold text-slate-700 block mb-1">Google Apps Script Web App URL</label>
+          <input type="url" id="inGasUrl" oninput="if(document.getElementById('inMgmtShareLink')){gasWebAppUrl=this.value.trim();document.getElementById('inMgmtShareLink').value=buildMgmtShareUrl();}" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-[11px]" />
+        </div>
+
+        <div>
+          <label class="font-semibold text-slate-700 block mb-1">Nama Admin / Operator (Untuk Audit Log)</label>
+          <input type="text" id="inActorName" placeholder="Contoh: Admin PS - Rina / Admin MS - Budi" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-indigo-950">Bagikan ke Manajemen (Mode Read-Only)</span>
+            <span class="text-[10px] bg-indigo-200/70 text-indigo-900 px-2 py-0.5 rounded font-semibold">Tanpa Hak Edit</span>
+          </div>
+          <p class="text-[11px] text-indigo-900">Setelah file HTML ini di-hosting online (GitHub Pages / Netlify), gunakan tombol di bawah untuk menyalin link khusus Manajemen yang otomatis membawa koneksi database &amp; mengunci tombol edit:</p>
+          <div class="flex gap-2">
+            <input type="text" id="inMgmtShareLink" readonly class="flex-1 bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 font-mono text-[10px] text-slate-700" />
+            <button onclick="copyMgmtShareLink()" class="bg-indigo-700 hover:bg-indigo-600 text-white font-semibold px-3 py-1.5 rounded-lg text-[11px] shrink-0">Salin Link</button>
+          </div>
         </div>
         <div id="cloudSyncMessage" class="text-[11px] font-medium text-slate-600"></div>
-        <div class="flex justify-between items-center pt-3 border-t border-slate-200">
-          <button type="button" onclick="disconnectCloud()" class="px-3 py-2 rounded-lg border border-rose-200 text-rose-600 font-semibold">Putuskan</button>
+
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-200">
+          <button onclick="pushFullDatasetToCloud()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3.5 py-2 rounded-lg transition">
+            Upload Dataset Lokal ke Google Sheets
+          </button>
           <div class="flex gap-2">
-            <button type="button" onclick="closeCloudModal()" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Batal</button>
-            <button type="button" onclick="saveCloudConfig()" class="px-4 py-2 rounded-lg bg-slate-900 text-white font-semibold">Simpan &amp; Tarik Data</button>
+            <button onclick="disconnectCloud()" class="px-3 py-2 rounded-lg border border-rose-200 text-rose-600 font-semibold hover:bg-rose-50">Putuskan</button>
+            <button onclick="saveCloudConfig()" class="px-4 py-2 rounded-lg bg-slate-900 text-white font-semibold">Simpan & Tarik Data</button>
           </div>
         </div>
       </div>
@@ -164,154 +938,2250 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'starcom_memo_app_v6';
-    const GAS_KEY = 'starcom_gas_webapp_url';
-    const ACTOR_KEY = 'starcom_actor_name';
-
-    let appState = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
-      sourceLabel: 'Baseline Rev 4.2',
-      records: []
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const MONTH_ALIASES = {
+      january:'January', januari:'January', jan:'January',
+      february:'February', februari:'February', feb:'February',
+      march:'March', maret:'March', mar:'March',
+      april:'April', apr:'April',
+      may:'May', mei:'May',
+      june:'June', juni:'June', jun:'June',
+      july:'July', juli:'July', jul:'July',
+      august:'August', agustus:'August', aug:'August',
+      september:'September', sep:'September',
+      october:'October', oktober:'October', oct:'October',
+      november:'November', nopember:'November', nov:'November',
+      december:'December', desember:'December', dec:'December'
     };
-    let gasWebAppUrl = localStorage.getItem(GAS_KEY) || '';
-    let actorName = localStorage.getItem(ACTOR_KEY) || '';
 
-    function fmtRp(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); }
-    function fmtShort(n) {
-      const x = Number(n) || 0;
-      if (Math.abs(x) >= 1e9) return 'Rp ' + (x / 1e9).toFixed(2).replace('.', ',') + ' M';
-      if (Math.abs(x) >= 1e6) return 'Rp ' + (x / 1e6).toFixed(1).replace('.', ',') + ' Jt';
-      return fmtRp(x);
-    }
-    function normalizeNoPo(v) { return String(v || '').trim().replace(/\s+/g, ' ').toUpperCase(); }
-    function isRetentionRecord(r) {
-      const t = [r.milestone, r.notes, r.project].filter(Boolean).join(' ').toLowerCase();
-      return /\b(retensi|retention|ret\.?|jaminan|warranty|pemeliharaan)\b/i.test(t);
+    const TODAY_ISO = '2026-12-14';
+    const CURRENT_MONTH_IDX = 11; // December (0-indexed)
+
+    const DEFAULT_DATA = {
+      sourceLabel: 'Baseline Rev 4.2 (Executive PO Pipeline & Durasi PO)',
+      records: [
+        // Multi-Termin Project Solution POs
+        { id:'PRJ-0010', division:'Project Solution', sales:'ITSOL', customer:'PT XLSmart Telecom Sejahtera Tbk', project:'AUTOGATE SYSTEM PINDODELI', noPo:'8000166046', poDate:'2026-05-15', poDuration:6, poDurationUnit:'Bulan', hasRealPo:true, milestone:'DP / Termin 1 (40%)', serviceMonth:'June', planPeriod:'June', planWeek:'W27', poAmount:200013000, planAmount:80005200, actualMemo:80005200, actualInvoice:0, actualPayment:0, notes:'DP / Termin 1 Terbit' },
+        { id:'PRJ-0011', division:'Project Solution', sales:'ITSOL', customer:'PT XLSmart Telecom Sejahtera Tbk', project:'AUTOGATE SYSTEM PINDODELI', noPo:'8000166046', poDate:'2026-05-15', poDuration:6, poDurationUnit:'Bulan', hasRealPo:true, milestone:'BAST 1 (50%)', serviceMonth:'December', planPeriod:'December', planWeek:'W52', poAmount:200013000, planAmount:100006500, actualMemo:0, actualInvoice:0, actualPayment:0, notes:'Menunggu BAST 1 selesai' },
+        { id:'PRJ-0012', division:'Project Solution', sales:'ITSOL', customer:'PT XLSmart Telecom Sejahtera Tbk', project:'AUTOGATE SYSTEM PINDODELI', noPo:'8000166046', poDate:'2026-05-15', poDuration:6, poDurationUnit:'Bulan', hasRealPo:true, milestone:'Retensi (10%)', serviceMonth:'January', serviceYear:2027, planPeriod:'January', planYear:2027, planWeek:'W3', poAmount:200013000, planAmount:20001300, actualMemo:0, actualInvoice:0, actualPayment:0, notes:'Retensi pasca masa pemeliharaan (Carry-over 2027)' },
+
+        { id:'PRJ-0013', division:'Project Solution', sales:'ITSOL', customer:'PT XLSmart Telecom Sejahtera Tbk', project:'AUTOGATE SYSTEM PINDODELI (Batch 2)', noPo:'8000166047', poDate:'2026-05-20', poDuration:7, poDurationUnit:'Bulan', hasRealPo:true, milestone:'DP / Termin 1 (40%)', serviceMonth:'June', planPeriod:'June', planWeek:'W26', poAmount:1457084000, planAmount:582833600, actualMemo:582833600, actualInvoice:0, actualPayment:0, notes:'DP Memo Terbit' },
+        { id:'PRJ-0014', division:'Project Solution', sales:'ITSOL', customer:'PT XLSmart Telecom Sejahtera Tbk', project:'AUTOGATE SYSTEM PINDODELI (Batch 2)', noPo:'8000166047', poDate:'2026-05-20', poDuration:7, poDurationUnit:'Bulan', hasRealPo:true, milestone:'BAST 1 (50%)', serviceMonth:'December', planPeriod:'December', planWeek:'W52', poAmount:1457084000, planAmount:728542000, actualMemo:0, actualInvoice:0, actualPayment:0, notes:'Target BAST 1 Desember W52' },
+        { id:'PRJ-0015', division:'Project Solution', sales:'ITSOL', customer:'PT XLSmart Telecom Sejahtera Tbk', project:'AUTOGATE SYSTEM PINDODELI (Batch 2)', noPo:'8000166047', poDate:'2026-05-20', poDuration:7, poDurationUnit:'Bulan', hasRealPo:true, milestone:'Retensi (10%)', serviceMonth:'January', planPeriod:'January', planWeek:'W3', poAmount:1457084000, planAmount:145708400, actualMemo:0, actualInvoice:0, actualPayment:0, notes:'Retensi 10%' },
+
+        { id:'PRJ-0020', division:'Project Solution', sales:'ITSOL', customer:'TREE - PT. KERTAS NUSANTARA', project:'SENSOR AUTOTHERMIX PT. KERTAS NUSANTARA', noPo:'PO260000034', poDate:'2026-07-02', poDuration:180, poDurationUnit:'Hari', hasRealPo:true, milestone:'DP (10%)', serviceMonth:'July', planPeriod:'July', planWeek:'W30', poAmount:240017000, planAmount:24001700, actualMemo:24001700, actualInvoice:0, actualPayment:0, notes:'DP 10% terbit' },
+        { id:'PRJ-0021', division:'Project Solution', sales:'ITSOL', customer:'TREE - PT. KERTAS NUSANTARA', project:'SENSOR AUTOTHERMIX PT. KERTAS NUSANTARA', noPo:'PO260000034', poDate:'2026-07-02', poDuration:180, poDurationUnit:'Hari', hasRealPo:true, milestone:'BAST 1 (90%)', serviceMonth:'January', planPeriod:'January', planWeek:'W3', poAmount:240017000, planAmount:216015300, actualMemo:0, actualInvoice:0, actualPayment:0, notes:'Pelunasan BAST 1' },
+
+        { id:'PRJ-0031', division:'Project Solution', sales:'ITSOL', customer:'XAPIENS', project:'MATERIAL & INSTALASI CCTV GD. BARU RS HARAPAN KITA', noPo:'6811/PRC/POD/XI/25', poDate:'2025-11-28', poDuration:12, poDurationUnit:'Bulan', hasRealPo:true, milestone:'DP / Termin 1', serviceMonth:'May', planPeriod:'May', planWeek:'W20', poAmount:780636500, planAmount:409894000, actualMemo:409894000, actualInvoice:0, actualPayment:0, notes:'Termin 1 Terbit' },
+        { id:'PRJ-0032', division:'Project Solution', sales:'ITSOL', customer:'XAPIENS', project:'MATERIAL & INSTALASI CCTV GD. BARU RS HARAPAN KITA', noPo:'6811/PRC/POD/XI/25', poDate:'2025-11-28', poDuration:12, poDurationUnit:'Bulan', hasRealPo:true, milestone:'BAST 1 / Pelunasan', serviceMonth:'December', planPeriod:'December', planWeek:'W49', poAmount:780636500, planAmount:370742500, actualMemo:0, actualInvoice:0, actualPayment:0, notes:'Menunggu BAST 1' },
+
+        { id:'PRJ-0073', division:'Project Solution', sales:'ITSOL', customer:'Master System Indotama (MSI)', project:'Instalasi IoT Badan Gizi Nasional (BGN) 2025 - SPPG', noPo:'XXAE-RNV/PO/363', poDate:'2026-05-10', poDuration:90, poDurationUnit:'Hari', hasRealPo:true, milestone:'Termin 1', serviceMonth:'June', planPeriod:'June', planWeek:'W26', poAmount:3253000000, planAmount:1527000000, actualMemo:1527000000, actualInvoice:0, actualPayment:0, notes:'Termin 1 Lunas Memo' },
+        { id:'PRJ-0074', division:'Project Solution', sales:'ITSOL', customer:'Master System Indotama (MSI)', project:'Instalasi IoT Badan Gizi Nasional (BGN) 2025 - SPPG', noPo:'XXAE-RNV/PO/363', poDate:'2026-05-10', poDuration:90, poDurationUnit:'Hari', hasRealPo:true, milestone:'BAST 1 / Termin 2', serviceMonth:'July', planPeriod:'July', planWeek:'W30', poAmount:3253000000, planAmount:1726000000, actualMemo:1726000000, actualInvoice:0, actualPayment:0, notes:'Termin 2 Lunas Memo' },
+
+        { id:'PRJ-0103', division:'Project Solution', sales:'ITSOL', customer:'PT XLSmart Telecom Sejahtera Tbk', project:'MATERIAL OSES POWERSYSTEM', noPo:'8000178326', poDate:'2026-04-12', poDuration:4, poDurationUnit:'Bulan', hasRealPo:true, milestone:'Termin 1 (30%)', serviceMonth:'December', planPeriod:'December', planWeek:'W49', poAmount:4822630000, planAmount:1446789000, actualMemo:1446789000, actualInvoice:0, actualPayment:0, notes:'Termin 1 Terbit' },
+        { id:'PRJ-0133', division:'Project Solution', sales:'ITSOL', customer:'PT XLSmart Telecom Sejahtera Tbk', project:'MATERIAL OSES POWERSYSTEM', noPo:'8000178326', poDate:'2026-04-12', poDuration:4, poDurationUnit:'Bulan', hasRealPo:true, milestone:'BAST 1 (70%)', serviceMonth:'August', planPeriod:'August', planWeek:'W36', poAmount:4822630000, planAmount:3375841000, actualMemo:0, actualInvoice:0, actualPayment:0, notes:'Menunggu BAST 1 (Lewat target Agustus)' },
+
+        { id:'PRJ-0001', division:'Project Solution', sales:'ITSOL', customer:'PT WAHANA RAYA SENTOSA', project:'PT WAHANA RAYA SENTOSA', noPo:'PO-WRS-2026', poDate:'2026-01-05', poDuration:30, poDurationUnit:'Hari', hasRealPo:false, milestone:'BAST 1 / Full', serviceMonth:'January', planPeriod:'January', planWeek:'W1', poAmount:5179916435, planAmount:5179916435, actualMemo:5179916435, actualInvoice:0, actualPayment:0, notes:'Realisasi penuh' },
+        { id:'PRJ-0018', division:'Project Solution', sales:'ITSOL', customer:'CARTENZ', project:'PEMBELIAN SERVER MOOC', noPo:'CTI/PO/1007/V/2026', poDate:'2026-05-18', poDuration:3, poDurationUnit:'Bulan', hasRealPo:true, milestone:'DP / Parsial', serviceMonth:'July', planPeriod:'July', planWeek:'W28', poAmount:4734234000, planAmount:4734234000, actualMemo:1893693600, actualInvoice:0, actualPayment:0, notes:'Baru tertagih DP 40%, sisa 60% tunggu BAST 1' },
+
+        // Manage Service with Cross-Month Lag, Implementation Hold & 18-Month Cross-Year Contract
+        { id:'MT-0001', division:'Manage Service', sales:'ITSOL', customer:'CARTENZ (SunyardS200)', project:'Leased to buy Sunyard200 (Jul-Des)', noPo:'CTI/PO/3/VII/2026', poDate:'2026-07-01', poDuration:6, poDurationUnit:'Bulan', hasRealPo:true, milestone:'Recurring Jul-Des', serviceMonth:'July', serviceYear:2026, planPeriod:'July', planYear:2026, planWeek:'W28', poAmount:316500000, planAmount:316500000, actualMemo:316500000, actualInvoice:0, actualPayment:0, notes:'Rilis normal bulan berjalan' },
+        { id:'MT-0019', division:'Manage Service', sales:'OMG', customer:'Lintas Arta', project:'MS Inet Astinet 10Mbps Mandiri Taspen', noPo:'MS-LINTASARTA', poDate:'2026-01-02', poDuration:12, poDurationUnit:'Bulan', hasRealPo:false, milestone:'Recurring Jan-Nov', serviceMonth:'January', serviceYear:2026, planPeriod:'February', planYear:2026, planWeek:'W7', poAmount:66000000, planAmount:66000000, actualMemo:66000000, actualInvoice:0, actualPayment:0, notes:'Jeda BAST +1 bulan dari bulan layanan' },
+        { id:'MT-0030', division:'Manage Service', sales:'OMG', customer:'Lintas Arta', project:'MS Inet Astinet 10Mbps (Layanan Des)', noPo:'MS-LINTASARTA', poDate:'2026-01-02', poDuration:12, poDurationUnit:'Bulan', hasRealPo:false, milestone:'Recurring Des 2026 (Rilis Jan 2027)', serviceMonth:'December', serviceYear:2026, planPeriod:'January', planYear:2027, planWeek:'W1', poAmount:6000000, planAmount:6000000, actualMemo:0, actualInvoice:0, actualPayment:0, notes:'Cut-off Des 2026 -> rilis memo Januari 2027 (+1 bln jeda BAST)' },
+        { id:'MT-0040', division:'Manage Service', sales:'ITSOL', customer:'PT KLOP / BAR (Mining Eyes)', project:'Leased to Buy Mobile Trailer CCTV (18 Bln)', noPo:'MS-MININGEYES-18M', poDate:'2026-07-01', poDuration:18, poDurationUnit:'Bulan', hasRealPo:true, milestone:'Porsi 2026 (Jul-Nov, Jeda BAST)', serviceMonth:'October', serviceYear:2026, planPeriod:'December', planYear:2026, planWeek:'W50', poAmount:1800000000, planAmount:500000000, actualMemo:0, actualInvoice:0, actualPayment:0, notes:'Jeda BAST implementasi, porsi 5 bln 2026 rilis Des 2026' },
+        { id:'MT-0041', division:'Manage Service', sales:'ITSOL', customer:'PT KLOP / BAR (Mining Eyes)', project:'Leased to Buy Mobile Trailer CCTV (18 Bln)', noPo:'MS-MININGEYES-18M', poDate:'2026-07-01', poDuration:18, poDurationUnit:'Bulan', hasRealPo:true, milestone:'Carry-Over 2027 (13 Bln Lintas Tahun)', serviceMonth:'January', serviceYear:2027, planPeriod:'January', planYear:2027, planWeek:'W2', poAmount:1800000000, planAmount:1300000000, actualMemo:0, actualInvoice:0, actualPayment:0, notes:'Sisa kontrak 18 bln yang berjalan hingga Desember 2027' },
+        { id:'MT-0101', division:'Manage Service', sales:'OMG', customer:'XL Smart-JSC', project:'MTC CCTV JSC', noPo:'MS-XLJSC', poDate:'2026-01-10', poDuration:12, poDurationUnit:'Bulan', hasRealPo:false, milestone:'Recurring September', serviceMonth:'September', serviceYear:2026, planPeriod:'October', planYear:2026, planWeek:'W41', poAmount:1565606600, planAmount:1565606600, actualMemo:1565606600, actualInvoice:0, actualPayment:0, notes:'Jeda BAST +1 bulan setelah layanan' },
+        { id:'MT-0102', division:'Manage Service', sales:'OMG', customer:'Alssa - PHM', project:'Rental & Maintenance Radio Services (12 Bln)', noPo:'MS-ALSSAPHM', poDate:'2026-01-01', poDuration:12, poDurationUnit:'Bulan', hasRealPo:false, milestone:'Recurring Jan-Des', serviceMonth:'January', serviceYear:2026, planPeriod:'August', planYear:2026, planWeek:'W32', poAmount:4052440800, planAmount:4052440800, actualMemo:138647970, actualInvoice:0, actualPayment:0, notes:'Nilai PO kontrak baru & nilai META masih sesuai amandemen kontrak lama' },
+        { id:'MT-0120', division:'Manage Service', sales:'ITSOL', customer:'Indominco Starlink', project:'STARLINK (12 Bulan)', noPo:'MS-STARLINK', poDate:'2026-02-01', poDuration:12, poDurationUnit:'Bulan', hasRealPo:false, milestone:'Menunggu BAST', serviceMonth:'January', serviceYear:2026, planPeriod:'Belum Dijadwalkan', planYear:2026, planWeek:'-', poAmount:30000000, planAmount:30000000, actualMemo:0, actualInvoice:0, actualPayment:0, notes:'Implementasi / BAST belum serah terima ke MS' }
+      ],
+      contracts: [
+        { no:1, category:'SLA BASED', noProject:'N24-P.01.01', description:'XL - PMP BWA & CPE (MPLS/ISP)', noBast:'', startDate:'2016-02-22', endDate:'2026-02-22' },
+        { no:3, category:'SLA BASED', noProject:'N25-P.01.04', description:'XL - CONVERTER FO TO ETH (RAISECOM 68SITE)', noBast:'', startDate:'2018-12-27', endDate:'2026-10-14' },
+        { no:7, category:'SLA BASED', noProject:'N25-P.01.16', description:'XL - PEMDA DKI JAKWIFI (MS ROUTER MIKROTIK)', noBast:'086/OPS-SCOM/BA/03/2025', startDate:'2025-03-17', endDate:'2026-03-17' },
+        { no:8, category:'SLA BASED', noProject:'N25-P.01.24', description:'XL - CIMB NIAGA - SURABAYA TIDAR', noBast:'', startDate:'2022-12-30', endDate:'2026-12-30' }
+      ]
+    };
+
+    let appState = JSON.parse(localStorage.getItem('starcom_memo_app_v6')) || DEFAULT_DATA;
+    let currentPoQuickFilter = null;
+    let msPeriodMode = 'ALL';
+    let poTimeMode = 'ALL';
+
+    function setMsPeriodMode(mode) {
+      msPeriodMode = mode;
+      ['ALL', 'YEAR', 'MONTH'].forEach(m => {
+        const btn = document.getElementById(`msMode-${m}`);
+        if (btn) {
+          btn.className = m === mode
+            ? 'bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition'
+            : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 text-xs font-semibold px-3 py-1.5 rounded-lg transition';
+        }
+      });
+      document.getElementById('msYearSelect').classList.toggle('hidden', mode !== 'YEAR');
+      document.getElementById('msMonthSelect').classList.toggle('hidden', mode !== 'MONTH');
+      renderAll();
     }
 
-    function openCloudConfigModal() {
-      document.getElementById('inGasUrl').value = gasWebAppUrl;
-      document.getElementById('inActorName').value = actorName;
-      document.getElementById('cloudSyncMessage').textContent = gasWebAppUrl ? 'Terpasang: ' + gasWebAppUrl : 'Belum ada URL Web App.';
-      const m = document.getElementById('cloudModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+    function setPoTimeMode(mode) {
+      poTimeMode = mode;
+      ['ALL', 'YEAR', 'MONTH'].forEach(m => {
+        const btn = document.getElementById(`poTime-${m}`);
+        if (btn) {
+          btn.className = m === mode
+            ? 'bg-slate-800 text-white text-[11px] font-semibold px-2.5 py-1 rounded-md transition'
+            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 text-[11px] font-semibold px-2.5 py-1 rounded-md transition';
+        }
+      });
+      document.getElementById('poYearSelect').classList.toggle('hidden', mode !== 'YEAR');
+      document.getElementById('poMonthSelect').classList.toggle('hidden', mode !== 'MONTH');
+      renderAll();
     }
-    function closeCloudModal() {
-      const m = document.getElementById('cloudModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-    function updateCloudBadge(connected, label) {
-      const dot = document.getElementById('cloudDot');
-      const lbl = document.getElementById('cloudStatusLabel');
-      dot.className = 'w-2 h-2 rounded-full ' + (connected ? 'bg-emerald-400' : 'bg-amber-400');
-      lbl.textContent = label || (connected ? 'Google Sheets Live' : 'Mode Lokal');
-    }
-    async function saveCloudConfig() {
-      gasWebAppUrl = document.getElementById('inGasUrl').value.trim();
-      actorName = document.getElementById('inActorName').value.trim();
-      localStorage.setItem(GAS_KEY, gasWebAppUrl);
-      localStorage.setItem(ACTOR_KEY, actorName);
-      if (!gasWebAppUrl) {
-        updateCloudBadge(false, 'Mode Lokal');
-        closeCloudModal();
-        return;
+
+    function matchesPoTimeFilter(rec, mode, yearVal, monthVal) {
+      if (mode === 'ALL') return true;
+      const poYear = rec.poDate ? String(rec.poDate).substring(0, 4) : '2026';
+      if (mode === 'YEAR') {
+        return poYear === yearVal;
       }
-      await syncFromCloud(true);
-      closeCloudModal();
-    }
-    function disconnectCloud() {
-      gasWebAppUrl = '';
-      localStorage.removeItem(GAS_KEY);
-      updateCloudBadge(false, 'Mode Lokal');
-      document.getElementById('cloudSyncMessage').textContent = 'Koneksi cloud diputus.';
-    }
-    async function syncFromCloud(showAlert) {
-      if (!gasWebAppUrl) {
-        updateCloudBadge(false, 'Mode Lokal');
-        if (showAlert) alert('URL Web App Google Sheets belum diisi.');
-        return;
+      if (mode === 'MONTH') {
+        const mIdx = MONTHS.indexOf(monthVal);
+        const mNum = String(mIdx + 1).padStart(2, '0');
+        const poMonthMatch = rec.poDate && String(rec.poDate).substring(5, 7) === mNum;
+        return poMonthMatch || rec.planPeriod === monthVal || rec.serviceMonth === monthVal;
       }
-      try {
-        updateCloudBadge(false, 'Syncing...');
-        const res = await fetch(gasWebAppUrl + (gasWebAppUrl.includes('?') ? '&' : '?') + 'action=getData', { cache: 'no-store' });
-        const json = await res.json();
-        const rows = Array.isArray(json.records) ? json.records : (Array.isArray(json.data) ? json.data : []);
-        appState.records = rows;
-        appState.sourceLabel = 'Google Sheets Live';
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        updateCloudBadge(true, 'Google Sheets Live');
-        renderAll();
-      } catch (err) {
-        updateCloudBadge(false, 'Sync Gagal');
-        document.getElementById('cloudSyncMessage').textContent = 'Gagal tarik data: ' + err.message;
-        if (showAlert) alert('Gagal sinkronisasi Google Sheets. Pastikan deployment Web App berakses Anyone/public atau cek CORS.');
-      }
+      return true;
     }
-    function handleExcelImport(ev) {
-      const file = ev.target.files?.[0];
+    let monthlyChartInst = null;
+    let stageChartInst = null;
+
+    function saveState() {
+      localStorage.setItem('starcom_memo_app_v6', JSON.stringify(appState));
+    }
+
+    function fmtRp(num) {
+      const n = Number(num) || 0;
+      return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    }
+
+    function fmtShort(num) {
+      const n = Number(num) || 0;
+      if (Math.abs(n) >= 1e9) return 'Rp ' + (n / 1e9).toFixed(2).replace('.', ',') + ' M';
+      if (Math.abs(n) >= 1e6) return 'Rp ' + (n / 1e6).toFixed(1).replace('.', ',') + ' Jt';
+      return fmtRp(n);
+    }
+
+    function fmtDateId(isoDate) {
+      if (!isoDate) return '-';
+      const parts = String(isoDate).substring(0, 10).split('-');
+      if (parts.length !== 3) return isoDate;
+      const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+      const mIdx = parseInt(parts[1], 10) - 1;
+      return `${parts[2]} ${bulan[mIdx] || parts[1]} ${parts[0]}`;
+    }
+
+    function calcPoEndDate(poDate, duration, unit) {
+      if (!poDate || !duration) return null;
+      const d = new Date(poDate + 'T00:00:00');
+      if (isNaN(d.getTime())) return null;
+      const dur = Number(duration) || 0;
+      if (unit === 'Hari') {
+        d.setDate(d.getDate() + dur);
+      } else {
+        d.setMonth(d.getMonth() + dur);
+      }
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getDaysRemaining(endIso) {
+      if (!endIso) return null;
+      const end = new Date(endIso + 'T00:00:00');
+      const now = new Date(TODAY_ISO + 'T00:00:00');
+      return Math.round((end - now) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatPoMeta(poDate, duration, unit) {
+      const tglStr = poDate ? fmtDateId(poDate) : 'Tgl belum diisi';
+      const durStr = duration ? `${duration} ${unit || 'Bulan'}` : 'Durasi belum diisi';
+      const endIso = calcPoEndDate(poDate, duration, unit);
+      const endStr = endIso ? ` • Exp: ${fmtDateId(endIso)}` : '';
+      return `${tglStr} • ${durStr}${endStr}`;
+    }
+
+    function normMonth(val) {
+      if (!val) return '';
+      const s = String(val).trim().toLowerCase();
+      return MONTH_ALIASES[s] || String(val).trim();
+    }
+
+    function parseExcelDate(val) {
+      if (!val) return '';
+      if (typeof val === 'number') {
+        const utcDays = Math.floor(val - 25569);
+        const d = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10);
+      return s;
+    }
+
+    // Excel Upload Handler (SheetJS)
+    document.getElementById('excelUpload').addEventListener('change', function(e) {
+      const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
-        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-        appState.records = rows.map((r, i) => ({
-          noPo: normalizeNoPo(r.noPo || r.No_PO || r['No PO'] || `PO-${i+1}`),
-          division: r.division || r.Divisi || 'Project Solution',
-          customer: r.customer || r.Customer || '-',
-          project: r.project || r.Project || '-',
-          milestone: r.milestone || r.Termin || '-',
-          planYear: Number(r.planYear || r.Tahun || 2026),
-          planAmount: Number(r.planAmount || r.Plan || 0),
-          poAmount: Number(r.poAmount || r.Nilai_PO || r.planAmount || 0),
-          actualMemo: Number(r.actualMemo || r.Actual || 0),
-          notes: r.notes || r.Catatan || ''
-        }));
-        appState.sourceLabel = 'Excel: ' + file.name;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        renderAll();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const parsedRecords = [];
+
+          // 1. Parse Project_Forecast
+          if (wb.Sheets['Project_Forecast']) {
+            const pfRows = XLSX.utils.sheet_to_json(wb.Sheets['Project_Forecast'], { range: 1, defval: '' });
+            const validPf = pfRows.filter(r => String(r['ID Input']).startsWith('PRJ-') && (r['Customer'] || r['Project/Service'] || Number(r['Plan Amount']) > 0));
+            const poCounts = {};
+            validPf.forEach(r => {
+              const po = String(r['No PO'] || '').trim();
+              if (po) poCounts[po] = (poCounts[po] || 0) + 1;
+            });
+            const poSeen = {};
+
+            validPf.forEach(r => {
+              const id = String(r['ID Input']).trim();
+              const po = String(r['No PO'] || '').trim();
+              const poDateRaw = r['Tanggal PO'] || r['PO Date'] || r['Tgl PO'] || '';
+              const poDurRaw = r['Durasi PO'] || r['PO Duration'] || r['Durasi'] || '';
+              const txt = (String(r['Project/Service']) + ' ' + String(r['Customer'])).toLowerCase();
+              let stage = 'BAST 1 / Full';
+              if (txt.includes('dp') || txt.includes('uang muka')) stage = 'DP';
+              else if (txt.includes('retensi')) stage = 'Retensi';
+              else if (txt.includes('bast 2') || txt.includes('bast2')) stage = 'BAST 2';
+              else if (txt.includes('bast')) stage = 'BAST 1';
+              else if (po && poCounts[po] > 1) {
+                poSeen[po] = (poSeen[po] || 0) + 1;
+                if (poSeen[po] === 1) stage = 'DP / Termin 1';
+                else if (poSeen[po] === poCounts[po]) stage = 'BAST 1 / Pelunasan';
+                else stage = `Termin ${poSeen[po]}`;
+              }
+
+              parsedRecords.push({
+                id,
+                division: 'Project Solution',
+                sales: String(r['SALES'] || 'ITSOL').trim(),
+                customer: String(r['Customer'] || '').trim(),
+                project: String(r['Project/Service'] || '').trim(),
+                noPo: po || `PENDING-${id}`,
+                poDate: parseExcelDate(poDateRaw),
+                poDuration: Number(poDurRaw) || 0,
+                poDurationUnit: 'Bulan',
+                hasRealPo: Boolean(po),
+                milestone: stage,
+                serviceMonth: normMonth(r['Period']),
+                planPeriod: normMonth(r['Period']) || 'Belum Dijadwalkan',
+                planWeek: String(r['Week'] || '-').trim(),
+                poAmount: Number(r['PO Amount']) || 0,
+                planAmount: Number(r['Plan Amount']) || 0,
+                actualMemo: Number(r['Actual Memo']) || 0,
+                actualInvoice: Number(r['Actual Invoice']) || 0,
+                actualPayment: Number(r['Actual Payment']) || 0,
+                notes: String(r['Notes'] || '').trim()
+              });
+            });
+          }
+
+          // 2. Parse MS_Recurring_Plan
+          if (wb.Sheets['MS_Recurring_Plan']) {
+            const msRows = XLSX.utils.sheet_to_json(wb.Sheets['MS_Recurring_Plan'], { range: 1, defval: '' });
+            const validMs = msRows.filter(r => String(r['ID Input']).startsWith('MT-') && (r['Customer'] || r['Project/Service'] || Number(r['Plan Amount']) > 0));
+            validMs.forEach(r => {
+              const id = String(r['ID Input']).trim();
+              const po = String(r['No PO'] || '').trim();
+              const poDateRaw = r['Tanggal PO'] || r['PO Date'] || r['Tgl PO'] || '';
+              const poDurRaw = r['Durasi PO'] || r['PO Duration'] || r['Durasi'] || '';
+              const sMonth = normMonth(r['Service Month']) || normMonth(r['Period']);
+              const pMonth = normMonth(r['Period']);
+              parsedRecords.push({
+                id,
+                division: 'Manage Service',
+                sales: String(r['SALES'] || 'OMG').trim(),
+                customer: String(r['Customer'] || '').trim(),
+                project: String(r['Project/Service'] || '').trim(),
+                noPo: po || `MS-${String(r['Customer'] || id).substring(0, 14).toUpperCase()}`,
+                poDate: parseExcelDate(poDateRaw),
+                poDuration: Number(poDurRaw) || 0,
+                poDurationUnit: 'Bulan',
+                hasRealPo: Boolean(po),
+                milestone: sMonth ? `Recurring ${sMonth}` : 'Recurring (Menunggu BAST)',
+                serviceMonth: sMonth,
+                planPeriod: pMonth || 'Belum Dijadwalkan',
+                planWeek: String(r['Week'] || '-').trim(),
+                poAmount: Number(r['PO Amount']) || 0,
+                planAmount: Number(r['Plan Amount']) || 0,
+                actualMemo: Number(r['Actual Memo']) || 0,
+                actualInvoice: 0,
+                actualPayment: Number(r['Actual Payment']) || 0,
+                notes: String(r['Remark'] || '').trim()
+              });
+            });
+          }
+
+          // 3. Parse Contract_MS
+          const parsedContracts = [];
+          if (wb.Sheets['Contract_MS']) {
+            const cRows = XLSX.utils.sheet_to_json(wb.Sheets['Contract_MS'], { range: 1, defval: '' });
+            cRows.filter(r => r['NO PROJECT']).forEach((r, idx) => {
+              parsedContracts.push({
+                no: r['NO'] || idx + 1,
+                category: String(r['CONTRACT CATEGORY '] || r['CONTRACT CATEGORY'] || '').trim(),
+                noProject: String(r['NO PROJECT'] || '').trim(),
+                description: String(r['DESCRIPTION'] || '').trim(),
+                noBast: String(r['NO BAST'] || '').trim(),
+                startDate: String(r['START CONTRACT (BAST)'] || '').substring(0, 10),
+                endDate: String(r['END OF CONTRACT'] || '').substring(0, 10)
+              });
+            });
+          }
+
+          if (parsedRecords.length > 0) {
+            appState = {
+              sourceLabel: `File Excel: ${file.name} (${parsedRecords.length} Baris)`,
+              records: parsedRecords,
+              contracts: parsedContracts.length ? parsedContracts : appState.contracts
+            };
+            saveState();
+            renderAll();
+            alert(`Berhasil memuat ${parsedRecords.length} jadwal penagihan dan ${parsedContracts.length} kontrak dari ${file.name}!`);
+          }
+        } catch (err) {
+          alert('Gagal membaca file Excel: ' + err.message);
+        }
       };
       reader.readAsArrayBuffer(file);
+    });
+
+    function getFilteredRecords() {
+      const yearFilter = document.getElementById('filterYear') ? document.getElementById('filterYear').value : 'ALL';
+      const divFilter = document.getElementById('filterDivision').value;
+      const monFilter = document.getElementById('filterMonth').value;
+	  const metaStatusFilter = document.getElementById('filterMetaStatus')?.value || 'ALL';
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+
+      return appState.records.filter(r => {
+        const rYear = String(r.planYear || 2026);
+        if (yearFilter !== 'ALL' && rYear !== yearFilter) return false;
+        if (divFilter !== 'ALL' && r.division !== divFilter) return false;
+        if (monFilter !== 'ALL' && r.planPeriod !== monFilter) return false;
+		const actualMemo = Number(r.actualMemo || 0);
+const planAmt = Number(r.planAmount || 0);
+if (metaStatusFilter === 'ISSUED' && !(actualMemo > 0)) return false;
+if (metaStatusFilter === 'PENDING' && !(actualMemo === 0 && planAmt > 0)) return false;
+        if (q) {
+          const hay = `${r.id} ${r.customer} ${r.project} ${r.noPo} ${r.poDate || ''} ${r.milestone} ${r.notes} ${rYear}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
     }
+function getIsoWeekKey(dateInput) {
+      if (!dateInput) return '';
+      const d = new Date(String(dateInput).slice(0, 10) + 'T00:00:00');
+      if (isNaN(d)) return '';
+      const utc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const day = utc.getUTCDay() || 7;
+      utc.setUTCDate(utc.getUTCDate() + 4 - day);
+      const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+      const week = Math.ceil((((utc - yearStart) / 86400000) + 1) / 7);
+      return `${utc.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+    }
+function normalizePlanWeekKey(r, fallbackYear = '2026') {
+  if (!r) return '';
+  if (r.meta_week_iso) return String(r.meta_week_iso).trim();
+  const rawWeek = String(r.planWeek ?? r.plan_week ?? '').trim();
+  const yr = String(r.planYear ?? r.plan_year ?? fallbackYear ?? '2026').trim();
+  if (/^\d{4}-W\d{1,2}$/i.test(rawWeek)) {
+    const [y, w] = rawWeek.split('-W');
+    return `${y}-W${String(w).padStart(2, '0')}`;
+  }
+  const m = rawWeek.match(/^W?(\d{1,2})$/i);
+  if (m) return `${yr}-W${String(m[1]).padStart(2, '0')}`;
+  return getIsoWeekKey(r.target_meta_date || r.planDate || r.tanggal);
+}
+    function syncMetaWeekFilterOptions(items) {
+      const sel = document.getElementById('filterMetaWeek');
+      if (!sel) return;
+      const prev = sel.value || 'ALL';
+      const currentWeek = getIsoWeekKey(new Date().toISOString().slice(0, 10));
+      const yr = document.getElementById('filterYear')?.value || '2026';
+  const weeks = Array.from(new Set(
+    (items || []).map(r => normalizePlanWeekKey(r, yr)).filter(Boolean)
+  )).sort();
+
+      sel.innerHTML =
+        `<option value="ALL">Semua Week META</option>` +
+        (currentWeek ? `<option value="${currentWeek}">Minggu Ini (${currentWeek})</option>` : '') +
+        weeks.map(w => `<option value="${w}">${w}</option>`).join('');
+
+      if ([...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function renderMetaWeeklySummary(items) {
+      const tbody = document.getElementById('metaWeeklyTableBody');
+      if (!tbody) return;
+
+      const sel = document.getElementById('filterMetaWeek');
+      const currentWeek = getIsoWeekKey(new Date().toISOString().slice(0, 10));
+      const selectedWeek = sel && sel.value !== 'ALL' ? (sel.value === 'CURRENT' ? currentWeek : sel.value) : currentWeek;
+const yr = document.getElementById('filterYear')?.value || '2026';
+      const grouped = new Map();
+      for (const r of (items || [])) {
+        const wk = normalizePlanWeekKey(r, yr) || 'Tanpa Week';
+        const amt = Number(r.planAmount || 0);
+        const issued = Number(r.actualMemo || 0);
+        
+
+        const cur = grouped.get(wk) || { week: wk, target: 0, issued: 0, invoice: 0, count: 0 };
+        cur.target += amt;
+        cur.issued += issued;
+        
+        cur.count += 1;
+        grouped.set(wk, cur);
+      }
+
+      const rows = Array.from(grouped.values()).sort((a, b) => a.week.localeCompare(b.week));
+      const isAllWeek = !sel || sel.value === 'ALL';
+const focus = isAllWeek
+  ? rows.reduce((acc, r) => {
+      acc.target += r.target;
+      acc.issued += r.issued;
+      acc.count += r.count;
+      return acc;
+    }, { week: 'Semua Week', target: 0, issued: 0, count: 0 })
+  : (rows.find(x => x.week === selectedWeek) || { week: selectedWeek, target: 0, issued: 0, count: 0 });
+      const remaining = Math.max(0, focus.target - focus.issued);
+      const pct = focus.target > 0 ? Math.round((focus.issued / focus.target) * 100) : 0;
+
+      const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      setText('metaActiveWeekBadge', `Week Aktif: ${focus.week}`);
+      setText('kpiWeekTarget', fmtShort(focus.target));
+      setText('kpiWeekCount', `${focus.count} jadwal termin`);
+      setText('kpiWeekIssued', fmtShort(focus.issued));
+      setText('kpiWeekIssuedPct', `${pct}% tercapai`);
+      setText('kpiWeekRemaining', fmtShort(remaining));
+      
+
+   const visibleRows = (sel && sel.value !== 'ALL')
+    ? rows.filter(x => x.week === selectedWeek)
+    : rows;
+
+  tbody.innerHTML = visibleRows.map(r => {
+        const rem = Math.max(0, r.target - r.issued);
+        const activeRow = r.week === focus.week ? 'bg-indigo-50/70 font-semibold' : '';
+        return `
+          <tr class="${activeRow}">
+            <td class="py-2 pr-3 text-slate-800">${r.week}</td>
+            <td class="py-2 px-3 text-right text-slate-900">${fmtRp(r.target)}</td>
+            <td class="py-2 px-3 text-right text-emerald-700">${fmtRp(r.issued)}</td>
+            <td class="py-2 px-3 text-right text-amber-700">${fmtRp(rem)}</td>
+            
+            <td class="py-2 pl-3 text-center text-slate-600">${r.count}</td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="5" class="py-3 text-center text-slate-400">Belum ada jadwal mingguan</td></tr>`;
+    }
+    function renderAll() {
+      const filtered = getFilteredRecords();
+	  renderMetaNotifications(filtered);
+      document.getElementById('dataSourceBadge').textContent = `${appState.sourceLabel} | ${filtered.length} Jadwal Ditampilkan`;
+
+      const totalPlan = filtered.reduce((s, r) => s + r.planAmount, 0);
+      const totalActual = filtered.reduce((s, r) => s + r.actualMemo, 0);
+      const totalGap = Math.max(0, totalPlan - totalActual);
+      const achPct = totalPlan > 0 ? ((totalActual / totalPlan) * 100).toFixed(1) : '0.0';
+
+      const psPlan = filtered.filter(r => r.division === 'Project Solution').reduce((s, r) => s + r.planAmount, 0);
+      const msPlan = filtered.filter(r => r.division === 'Manage Service').reduce((s, r) => s + r.planAmount, 0);
+      const msLagCount = filtered.filter(r => r.division === 'Manage Service' && r.serviceMonth && r.planPeriod && r.serviceMonth !== r.planPeriod).length;
+
+      document.getElementById('kpiTotalPlan').textContent = fmtShort(totalPlan);
+      document.getElementById('kpiTotalSub').textContent = `${fmtRp(totalPlan)} (${filtered.length} jadwal)`;
+      document.getElementById('kpiActualMemo').textContent = fmtShort(totalActual);
+      document.getElementById('kpiAchBar').style.width = `${Math.min(100, achPct)}%`;
+      document.getElementById('kpiAchPct').textContent = `${achPct}%`;
+      document.getElementById('kpiGap').textContent = fmtShort(totalGap);
+      document.getElementById('kpiGapSub').textContent = fmtRp(totalGap);
+      document.getElementById('kpiPsVal').textContent = fmtShort(psPlan);
+      document.getElementById('kpiMsVal').textContent = fmtShort(msPlan);
+      document.getElementById('kpiLagBadge').textContent = `${msLagCount} jadwal MS lintas bulan / jeda BAST`;
+
+      const yrSel = document.getElementById('filterYear') ? document.getElementById('filterYear').value : '2026';
+      const titleEl = document.getElementById('monthlyChartTitle');
+      if (titleEl) {
+        titleEl.textContent = yrSel === 'ALL'
+          ? 'Plan vs Actual Memo per Bulan (Semua Tahun 2026–2028)'
+          : `Plan vs Actual Memo per Bulan (${yrSel})`;
+      }
+
+      renderCharts(filtered);
+      renderTopCustomers(filtered);
+      renderPoMultiTermin(filtered);
+      renderMsHandover(filtered);
+      renderLedger(filtered);
+	  syncMetaWeekFilterOptions(filtered);
+renderMetaWeeklySummary(filtered);
+renderAnnualPoSummary(appState.records);
+    }
+
+    function renderCharts(records) {
+      const psByMonth = MONTHS.map(m => records.filter(r => r.division === 'Project Solution' && r.planPeriod === m).reduce((s, r) => s + r.planAmount, 0) / 1e9);
+      const msByMonth = MONTHS.map(m => records.filter(r => r.division === 'Manage Service' && r.planPeriod === m).reduce((s, r) => s + r.planAmount, 0) / 1e9);
+      const actByMonth = MONTHS.map(m => records.filter(r => r.planPeriod === m).reduce((s, r) => s + r.actualMemo, 0) / 1e9);
+
+      if (monthlyChartInst) monthlyChartInst.destroy();
+      monthlyChartInst = new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: {
+          labels: MONTHS.map(m => m.substring(0, 3)),
+          datasets: [
+            {
+              label: 'Actual Memo Terbit (Miliar)',
+              data: actByMonth,
+              type: 'line',
+              borderColor: '#059669',
+              backgroundColor: '#10b981',
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#059669',
+              pointBorderWidth: 2.5,
+              borderWidth: 3,
+              tension: 0.25,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              order: 0
+            },
+            {
+              label: 'Plan Project Solution (Miliar)',
+              data: psByMonth,
+              backgroundColor: '#1d4ed8',
+              borderColor: '#ffffff',
+              borderWidth: 1,
+              stack: 'plan',
+              borderRadius: 4,
+              order: 1
+            },
+            {
+              label: 'Plan Manage Service (Miliar)',
+              data: msByMonth,
+              backgroundColor: '#f59e0b',
+              borderColor: '#ffffff',
+              borderWidth: 1,
+              stack: 'plan',
+              borderRadius: 4,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: 'Rp (Miliar)', font: { size: 11 } } }
+          }
+        }
+      });
+
+      const issued = records.reduce((s, r) => s + r.actualMemo, 0);
+      const pendingPs = records.filter(r => r.division === 'Project Solution').reduce((s, r) => s + Math.max(0, r.planAmount - r.actualMemo), 0);
+      const pendingMs = records.filter(r => r.division === 'Manage Service').reduce((s, r) => s + Math.max(0, r.planAmount - r.actualMemo), 0);
+
+      if (stageChartInst) stageChartInst.destroy();
+      stageChartInst = new Chart(document.getElementById('stageDoughnut'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Memo Sudah Terbit', 'Pipeline PS (Tunggu DP/BAST/Retensi)', 'Pipeline MS (Tunggu BAST/Rilis)'],
+          datasets: [{ data: [issued, pendingPs, pendingMs], backgroundColor: ['#059669', '#1d4ed8', '#f59e0b'], borderWidth: 2, borderColor: '#ffffff' }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+        }
+      });
+
+      const unscheduled = records.filter(r => r.planPeriod === 'Belum Dijadwalkan').reduce((s, r) => s + r.planAmount, 0);
+      document.getElementById('execInsights').innerHTML = `
+        <div class="flex justify-between"><span>Memo Terbit:</span><b class="text-emerald-700">${fmtShort(issued)}</b></div>
+        <div class="flex justify-between"><span>Sisa Tagih Project (DP/BAST/Ret):</span><b class="text-blue-700">${fmtShort(pendingPs)}</b></div>
+        <div class="flex justify-between"><span>Sisa Tagih MS (Jeda BAST/Rilis):</span><b class="text-amber-700">${fmtShort(pendingMs)}</b></div>
+        <div class="flex justify-between"><span>Belum Dijadwalkan (Pending):</span><b class="text-rose-600">${fmtShort(unscheduled)}</b></div>
+      `;
+    }
+
+    function renderTopCustomers(records) {
+      const map = {};
+      records.forEach(r => {
+        const key = r.customer || 'Tanpa Nama';
+        if (!map[key]) map[key] = { customer: key, divs: new Set(), count: 0, plan: 0, actual: 0 };
+        map[key].divs.add(r.division === 'Project Solution' ? 'PS' : 'MS');
+        map[key].count++;
+        map[key].plan += r.planAmount;
+        map[key].actual += r.actualMemo;
+      });
+      const sorted = Object.values(map).sort((a, b) => b.plan - a.plan).slice(0, 10);
+      document.getElementById('topCustomerTable').innerHTML = sorted.map(c => {
+        const gap = Math.max(0, c.plan - c.actual);
+        const pct = c.plan > 0 ? ((c.actual / c.plan) * 100).toFixed(0) : 0;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${c.customer}</td>
+            <td class="py-2.5 px-3"><span class="badge bg-slate-100 text-slate-700">${Array.from(c.divs).join(' + ')}</span></td>
+            <td class="py-2.5 px-3 text-center">${c.count}</td>
+            <td class="py-2.5 px-3 text-right font-medium">${fmtRp(c.plan)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">${fmtRp(c.actual)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-amber-700">${fmtRp(gap)}</td>
+            <td class="py-2.5 px-3 text-right font-bold">${pct}%</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setPoQuickFilter(qf) {
+      currentPoQuickFilter = (qf && currentPoQuickFilter === qf) ? null : qf;
+      const subColors = {
+        ALL: 'text-slate-800',
+        ESCALATION: 'text-rose-700',
+        DUE_NOW: 'text-amber-700',
+        PENDING: 'text-blue-700',
+        COMPLETED: 'text-emerald-700'
+      };
+      ['ALL', 'ESCALATION', 'DUE_NOW', 'PENDING', 'COMPLETED'].forEach(k => {
+        const btn = document.getElementById(`qf-${k}`);
+        const subEl = document.getElementById(`qfSub-${k}`);
+        const isActive = (k === currentPoQuickFilter);
+        if (btn) {
+          btn.className = isActive
+            ? 'qfilter-active text-left px-3.5 py-2.5 rounded-xl border transition flex flex-col justify-between shadow-sm ring-2 ring-slate-900/20'
+            : 'qfilter-inactive hover:bg-slate-50 text-left px-3.5 py-2.5 rounded-xl border transition flex flex-col justify-between';
+        }
+        if (subEl) {
+          subEl.className = isActive
+            ? 'text-sm font-extrabold mt-1 text-white'
+            : `text-sm font-extrabold mt-1 ${subColors[k]}`;
+        }
+      });
+      renderPoMultiTermin(getFilteredRecords());
+    }
+
+    function evaluatePoGroupRisk(g) {
+      const totPlan = g.items.reduce((s, x) => s + x.planAmount, 0);
+      const totAct = g.items.reduce((s, x) => s + x.actualMemo, 0);
+      const isCompleted = totPlan > 0 && totAct >= totPlan;
+      const endIso = calcPoEndDate(g.poDate, g.poDuration, g.poDurationUnit);
+      const daysLeft = getDaysRemaining(endIso);
+
+      let hasOverdueTerm = false;
+      let hasDueThisMonth = false;
+
+      g.items.forEach(item => {
+        const pendingAmt = Math.max(0, item.planAmount - item.actualMemo);
+        if (pendingAmt > 0) {
+          const mIdx = MONTHS.indexOf(item.planPeriod);
+          if (item.planPeriod === 'December') hasDueThisMonth = true;
+          // Months Jan..Nov (0..10) in 2026 are already past December
+          if (mIdx >= 0 && mIdx < CURRENT_MONTH_IDX && !item.notes.toLowerCase().includes('januari') && !item.notes.toLowerCase().includes('retensi')) {
+            hasOverdueTerm = true;
+          }
+        }
+      });
+
+      const isPoExpired = !isCompleted && daysLeft !== null && daysLeft < 0;
+      const isPoExpiringSoon = !isCompleted && daysLeft !== null && daysLeft >= 0 && daysLeft <= 30;
+
+      if (isCompleted) {
+        return {
+          status: 'COMPLETED',
+          priority: 4,
+          borderClass: 'border-l-4 border-l-emerald-500',
+          badgeHtml: '<span class="badge bg-emerald-100 text-emerald-800 border border-emerald-200">🟢 100% MEMO TERBIT</span>',
+          endIso, daysLeft
+        };
+      }
+      if (isPoExpired || hasOverdueTerm) {
+        const reason = isPoExpired ? `PO Expired (${Math.abs(daysLeft)} hr lalu)` : 'Lewat Target Rilis';
+        return {
+          status: 'ESCALATION',
+          priority: 1,
+          borderClass: 'border-l-4 border-l-rose-600',
+          badgeHtml: `<span class="badge bg-rose-100 text-rose-800 border border-rose-200">🔴 BUTUH ESKALASI • ${reason}</span>`,
+          endIso, daysLeft
+        };
+      }
+      if (hasDueThisMonth || isPoExpiringSoon) {
+        const reason = hasDueThisMonth ? 'Jatuh Tempo Bulan Ini' : `Sisa Durasi ${daysLeft} Hari`;
+        return {
+          status: 'DUE_NOW',
+          priority: 2,
+          borderClass: 'border-l-4 border-l-amber-500',
+          badgeHtml: `<span class="badge bg-amber-100 text-amber-800 border border-amber-200">🟡 ${reason.toUpperCase()}</span>`,
+          endIso, daysLeft
+        };
+      }
+      return {
+        status: 'PENDING',
+        priority: 3,
+        borderClass: 'border-l-4 border-l-blue-500',
+        badgeHtml: '<span class="badge bg-blue-50 text-blue-800 border border-blue-200">🔵 ON TRACK / DALAM PROGRES</span>',
+        endIso, daysLeft
+      };
+    }
+
+    function renderPoMultiTermin(records) {
+      const poYearVal = document.getElementById('poYearSelect') ? document.getElementById('poYearSelect').value : '2026';
+      const poMonthVal = document.getElementById('poMonthSelect') ? document.getElementById('poMonthSelect').value : 'December';
+      const psRecs = records.filter(r => r.division === 'Project Solution' && matchesPoTimeFilter(r, poTimeMode, poYearVal, poMonthVal));
+      const groups = {};
+      psRecs.forEach(r => {
+        const key = r.noPo;
+        if (!groups[key]) {
+          groups[key] = {
+            noPo: key,
+            poDate: r.poDate || '',
+            poDuration: r.poDuration || 0,
+            poDurationUnit: r.poDurationUnit || 'Bulan',
+            hasRealPo: r.hasRealPo,
+            customer: r.customer,
+            project: r.project,
+            items: []
+          };
+        }
+        if (!groups[key].poDate && r.poDate) groups[key].poDate = r.poDate;
+        if (!groups[key].poDuration && r.poDuration) {
+          groups[key].poDuration = r.poDuration;
+          groups[key].poDurationUnit = r.poDurationUnit || 'Bulan';
+        }
+        groups[key].items.push(r);
+      });
+
+      const allGroups = Object.values(groups).map(g => {
+        g.risk = evaluatePoGroupRisk(g);
+        g.totPlan = g.items.reduce((s, x) => s + x.planAmount, 0);
+        g.totAct = g.items.reduce((s, x) => s + x.actualMemo, 0);
+        return g;
+      });
+
+      // Compute 4 Executive KPI Cards for PO
+      const totalPoCount = allGroups.length;
+      const totalPoVal = allGroups.reduce((s, g) => s + g.totPlan, 0);
+      const totalPoIssued = allGroups.reduce((s, g) => s + g.totAct, 0);
+      const billingPct = totalPoVal > 0 ? ((totalPoIssued / totalPoVal) * 100).toFixed(1) : '0.0';
+
+      let readyToBillVal = 0;
+      let readyToBillCount = 0;
+      let escalationVal = 0;
+      let escalationCount = 0;
+
+      allGroups.forEach(g => {
+        const gap = Math.max(0, g.totPlan - g.totAct);
+        if (g.risk.status === 'ESCALATION') {
+          escalationVal += gap;
+          escalationCount++;
+        }
+        g.items.forEach(it => {
+          const itemGap = Math.max(0, it.planAmount - it.actualMemo);
+          if (itemGap > 0 && it.planPeriod === 'December') {
+            readyToBillVal += itemGap;
+            readyToBillCount++;
+          }
+        });
+      });
+
+      document.getElementById('poExecutiveKpis').innerHTML = `
+        <div class="card p-4 border-t-4 border-t-slate-800">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">Total PO Project Solution</div>
+          <div class="text-xl font-extrabold text-slate-900 mt-1">${fmtShort(totalPoVal)}</div>
+          <div class="text-xs text-slate-500 mt-1"><b>${totalPoCount} PO</b> terpantau aktif</div>
+        </div>
+        <div class="card p-4 border-t-4 border-t-amber-500">
+          <div class="text-[11px] font-bold text-amber-700 uppercase">Siap Tagih Bulan Ini (Des)</div>
+          <div class="text-xl font-extrabold text-amber-700 mt-1">${fmtShort(readyToBillVal)}</div>
+          <div class="text-xs text-slate-500 mt-1"><b>${readyToBillCount} termin</b> wajib rilis memo</div>
+        </div>
+        <div class="card p-4 border-t-4 border-t-rose-600">
+          <div class="text-[11px] font-bold text-rose-700 uppercase">Tertahan / Overdue / Expired</div>
+          <div class="text-xl font-extrabold text-rose-700 mt-1">${fmtShort(escalationVal)}</div>
+          <div class="text-xs text-slate-500 mt-1"><b>${escalationCount} PO</b> butuh eskalasi BAST / Adendum</div>
+        </div>
+        <div class="card p-4 border-t-4 border-t-emerald-600">
+          <div class="text-[11px] font-bold text-emerald-700 uppercase">Penyerapan Memo PO</div>
+          <div class="text-xl font-extrabold text-emerald-700 mt-1">${billingPct}%</div>
+          <div class="w-full bg-slate-200 rounded-full h-1.5 mt-2">
+            <div class="bg-emerald-600 h-1.5 rounded-full" style="width:${Math.min(100, billingPct)}%"></div>
+          </div>
+        </div>
+      `;
+
+      // Calculate Subtotals per Quick Filter Category
+      const grpEsc = allGroups.filter(g => g.risk.status === 'ESCALATION');
+      const grpDue = allGroups.filter(g => g.risk.status === 'DUE_NOW');
+      const grpPen = allGroups.filter(g => g.risk.status === 'PENDING');
+      const grpCom = allGroups.filter(g => g.risk.status === 'COMPLETED');
+
+      const subAll = allGroups.reduce((s, g) => s + g.totPlan, 0);
+      const subEsc = grpEsc.reduce((s, g) => s + Math.max(0, g.totPlan - g.totAct), 0);
+      const subDue = grpDue.reduce((s, g) => {
+        const dueTerms = g.items.filter(it => it.planPeriod === 'December' && it.planAmount > it.actualMemo)
+                                .reduce((x, it) => x + (it.planAmount - it.actualMemo), 0);
+        return s + (dueTerms > 0 ? dueTerms : Math.max(0, g.totPlan - g.totAct));
+      }, 0);
+      const subPen = grpPen.reduce((s, g) => s + Math.max(0, g.totPlan - g.totAct), 0);
+      const subCom = grpCom.reduce((s, g) => s + g.totAct, 0);
+
+      document.getElementById('qfCount-ALL').textContent = allGroups.length;
+      document.getElementById('qfSub-ALL').textContent = fmtRp(subAll);
+
+      document.getElementById('qfCount-ESCALATION').textContent = grpEsc.length;
+      document.getElementById('qfSub-ESCALATION').textContent = fmtRp(subEsc);
+
+      document.getElementById('qfCount-DUE_NOW').textContent = grpDue.length;
+      document.getElementById('qfSub-DUE_NOW').textContent = fmtRp(subDue);
+
+      document.getElementById('qfCount-PENDING').textContent = grpPen.length;
+      document.getElementById('qfSub-PENDING').textContent = fmtRp(subPen);
+
+      document.getElementById('qfCount-COMPLETED').textContent = grpCom.length;
+      document.getElementById('qfSub-COMPLETED').textContent = fmtRp(subCom);
+
+      const labelMap = {
+        ALL: `Menampilkan Semua PO (${allGroups.length} PO • Total ${fmtRp(subAll)})`,
+        ESCALATION: `Menampilkan PO Butuh Eskalasi / Overdue (${grpEsc.length} PO • Subtotal Sisa ${fmtRp(subEsc)})`,
+        DUE_NOW: `Menampilkan PO Jatuh Tempo Bulan Ini (${grpDue.length} PO • Subtotal ${fmtRp(subDue)})`,
+        PENDING: `Menampilkan PO Dalam Progres / Tunggu BAST (${grpPen.length} PO • Subtotal Sisa ${fmtRp(subPen)})`,
+        COMPLETED: `Menampilkan PO 100% Memo Terbit (${grpCom.length} PO • Subtotal Terbit ${fmtRp(subCom)})`
+      };
+
+      const selLabelEl = document.getElementById('poActiveSelectionLabel');
+      const clearBtnEl = document.getElementById('poClearSelectionBtn');
+
+      if (!currentPoQuickFilter) {
+        if (selLabelEl) selLabelEl.innerHTML = 'Silakan <b>klik salah satu tombol kategori di atas</b> untuk membuka rincian PO di bawah.';
+        if (clearBtnEl) clearBtnEl.classList.add('hidden');
+        document.getElementById('poGroupedContainer').innerHTML = `
+          <div class="card p-8 text-center border-dashed border-2 border-slate-300 bg-slate-50/60">
+            <div class="text-xs font-bold text-slate-700">Rincian Kartu PO Belum Dibuka</div>
+            <p class="text-xs text-slate-500 mt-1">Klik salah satu tombol filter di atas (<b>Semua PO</b>, <b>Butuh Eskalasi</b>, <b>Jatuh Tempo Bulan Ini</b>, <b>Dalam Progres</b>, atau <b>100% Memo Terbit</b>) untuk menampilkan daftar proyeknya.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (selLabelEl) selLabelEl.innerHTML = `<b>${labelMap[currentPoQuickFilter] || ''}</b> — Diurutkan berdasarkan prioritas risiko & nilai PO`;
+      if (clearBtnEl) clearBtnEl.classList.remove('hidden');
+
+      // Filter & Sort by Risk Priority then Value
+      const filteredGroups = allGroups
+        .filter(g => currentPoQuickFilter === 'ALL' || g.risk.status === currentPoQuickFilter)
+        .sort((a, b) => a.risk.priority - b.risk.priority || b.totPlan - a.totPlan);
+
+      if (filteredGroups.length === 0) {
+        document.getElementById('poGroupedContainer').innerHTML = `
+          <div class="card p-8 text-center text-slate-500 text-xs">
+            Tidak ada data PO pada kategori ini.
+          </div>
+        `;
+        return;
+      }
+
+      document.getElementById('poGroupedContainer').innerHTML = filteredGroups.slice(0, 50).map(g => {
+        const pct = g.totPlan > 0 ? Math.round((g.totAct / g.totPlan) * 100) : 0;
+        const { endIso, daysLeft } = g.risk;
+
+        let countdownHtml = '';
+        if (daysLeft !== null) {
+          if (daysLeft < 0) {
+            countdownHtml = `<span class="text-rose-700 font-bold">Lewat ${Math.abs(daysLeft)} hari</span>`;
+          } else if (daysLeft <= 30) {
+            countdownHtml = `<span class="text-amber-700 font-bold">Sisa ${daysLeft} hari</span>`;
+          } else {
+            countdownHtml = `<span class="text-slate-600 font-semibold">Sisa ${daysLeft} hari</span>`;
+          }
+        }
+
+        // Segmented Horizontal Progress Bar
+        const segBarHtml = g.items.map(item => {
+          const sharePct = g.totPlan > 0 ? Math.max(8, (item.planAmount / g.totPlan) * 100) : (100 / g.items.length);
+          const isDone = item.actualMemo >= item.planAmount && item.planAmount > 0;
+          const isPartial = item.actualMemo > 0 && item.actualMemo < item.planAmount;
+          const isDueNow = !isDone && item.planPeriod === 'December';
+          const barColor = isDone
+            ? 'bg-emerald-500'
+            : isPartial
+            ? 'bg-amber-400'
+            : isDueNow
+            ? 'bg-blue-500'
+            : 'bg-slate-200';
+          return `<div style="width:${sharePct}%" class="${barColor} h-2.5 first:rounded-l-full last:rounded-r-full border-r border-white last:border-r-0" title="${item.milestone}: ${fmtRp(item.planAmount)}"></div>`;
+        }).join('');
+
+        // Horizontal Milestone Stepper Nodes
+        const stepperHtml = g.items.map((item, idx) => {
+          const isDone = item.actualMemo >= item.planAmount && item.planAmount > 0;
+          const isPartial = item.actualMemo > 0 && item.actualMemo < item.planAmount;
+          const isDueNow = !isDone && item.planPeriod === 'December';
+
+          const stepBorder = isDone
+            ? 'border-emerald-300 bg-emerald-50/70'
+            : isDueNow
+            ? 'border-amber-300 bg-amber-50/60'
+            : 'border-slate-200 bg-slate-50/80';
+
+          const dotHtml = isDone
+            ? '<span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold">✓</span>'
+            : isDueNow
+            ? '<span class="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center text-[10px] font-bold">!</span>'
+            : `<span class="w-5 h-5 rounded-full bg-slate-300 text-slate-700 flex items-center justify-center text-[10px] font-bold">${idx + 1}</span>`;
+
+          const statusTag = isDone
+            ? '<span class="text-[10px] font-bold text-emerald-700">MEMO TERBIT</span>'
+            : isPartial
+            ? `<span class="text-[10px] font-bold text-amber-700">PARSIAL (${Math.round(item.actualMemo/item.planAmount*100)}%)</span>`
+            : isDueNow
+            ? '<span class="text-[10px] font-bold text-amber-700">TARGET BULAN INI</span>'
+            : '<span class="text-[10px] font-semibold text-slate-500">TERJADWAL</span>';
+
+          return `
+            <div class="relative flex-1 min-w-[210px] p-3 rounded-xl border ${stepBorder} flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <div class="flex items-center gap-1.5">
+                    ${dotHtml}
+                    <span class="text-xs font-bold text-slate-900">${item.milestone}</span>
+                  </div>
+                  ${statusTag}
+                </div>
+                <div class="text-sm font-extrabold text-slate-900">${fmtRp(item.planAmount)}</div>
+                <div class="text-[11px] text-slate-600 mt-1 flex items-center justify-between">
+                  <span>Rilis: <b>${item.planPeriod}</b> (${item.planWeek})</span>
+                  ${item.actualMemo > 0 && !isDone ? `<span class="text-emerald-700 font-semibold">Terbit: ${fmtShort(item.actualMemo)}</span>` : ''}
+                </div>
+                ${item.notes ? `<div class="text-[11px] text-slate-500 mt-1 line-clamp-1 italic" title="${item.notes}">"${item.notes}"</div>` : ''}
+              </div>
+              <div class="mt-2.5 pt-2 border-t border-slate-200/70 flex justify-between items-center no-print">
+                <span class="text-[10px] font-mono text-slate-400">${item.id}</span>
+                <button onclick="openEditModal('${item.id}')" class="text-[11px] font-semibold text-blue-700 hover:underline">Update Termin</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="card p-5 ${g.risk.borderClass}">
+            <!-- Top Row: Executive Identity & Financial Summary -->
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${g.risk.badgeHtml}
+                  <span class="text-xs font-extrabold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-md">PO: ${g.noPo}</span>
+                  <span class="text-xs font-bold text-blue-900">${g.customer}</span>
+                </div>
+                <div class="text-sm font-bold text-slate-800">${g.project}</div>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 pt-0.5">
+                  <span>📅 Tgl PO: <b class="text-slate-700">${g.poDate ? fmtDateId(g.poDate) : '-'}</b></span>
+                  <span>⏱ Durasi: <b class="text-slate-700">${g.poDuration ? `${g.poDuration} ${g.poDurationUnit}` : '-'}</b></span>
+                  ${endIso ? `<span>🏁 Berakhir: <b class="text-slate-700">${fmtDateId(endIso)}</b> (${countdownHtml})</span>` : ''}
+                </div>
+              </div>
+
+              <div class="text-right bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200/80">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Total Nilai PO</div>
+                <div class="text-base font-extrabold text-slate-900">${fmtRp(g.totPlan)}</div>
+                <div class="text-[11px] font-semibold text-emerald-700">
+                  Terbit Memo: ${fmtShort(g.totAct)} (${pct}%)
+                </div>
+              </div>
+            </div>
+
+            <!-- Middle Row: Segmented Billing Progress Bar -->
+            <div class="mt-3.5">
+              <div class="flex justify-between text-[10px] font-semibold text-slate-500 mb-1">
+                <span>Alur Penagihan (${g.items.length} Tahapan)</span>
+                <span>Sisa Belum Terbit Memo: <b class="text-slate-800">${fmtRp(Math.max(0, g.totPlan - g.totAct))}</b></span>
+              </div>
+              <div class="w-full flex bg-slate-100 rounded-full p-0.5 border border-slate-200/60">
+                ${segBarHtml}
+              </div>
+            </div>
+
+            <!-- Bottom Row: Horizontal Milestone Stepper -->
+            <div class="mt-3.5 flex flex-wrap lg:flex-nowrap items-stretch gap-2.5 overflow-x-auto pb-1">
+              ${stepperHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMsHandover(records) {
+      const msYearVal = document.getElementById('msYearSelect') ? document.getElementById('msYearSelect').value : '2026';
+      const msMonthVal = document.getElementById('msMonthSelect') ? document.getElementById('msMonthSelect').value : 'December';
+      const msRecs = records.filter(r => r.division === 'Manage Service' && matchesPoTimeFilter(r, msPeriodMode, msYearVal, msMonthVal));
+      const allMsRecs = appState.records.filter(r => r.division === 'Manage Service');
+
+      const normal = msRecs.filter(r => r.planPeriod !== 'Belum Dijadwalkan' && r.serviceMonth === r.planPeriod && Number(r.planYear || 2026) === 2026);
+      const lagged = msRecs.filter(r => r.planPeriod !== 'Belum Dijadwalkan' && r.serviceMonth && r.serviceMonth !== r.planPeriod);
+      const holdBast = msRecs.filter(r => r.planPeriod === 'Belum Dijadwalkan');
+      const carryOver2027 = allMsRecs.filter(r => Number(r.planYear || 2026) >= 2027);
+
+      document.getElementById('msSummaryCards').innerHTML = `
+        <div class="card p-4 border-l-4 border-l-emerald-600">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">1. Rilis Normal (BAST Selesai)</div>
+          <div class="text-xl font-extrabold text-slate-900 mt-1">${fmtShort(normal.reduce((s,r)=>s+r.planAmount,0))}</div>
+          <div class="text-xs text-slate-500 mt-1">${normal.length} jadwal rilis bulan berjalan</div>
+        </div>
+        <div class="card p-4 border-l-4 border-l-indigo-600">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">2. Jeda BAST (Billing Lag)</div>
+          <div class="text-xl font-extrabold text-indigo-700 mt-1">${fmtShort(lagged.reduce((s,r)=>s+r.planAmount,0))}</div>
+          <div class="text-xs text-slate-500 mt-1">${lagged.length} jadwal mundur pasca BAST</div>
+        </div>
+        <div class="card p-4 border-l-4 border-l-amber-500">
+          <div class="text-[11px] font-bold text-amber-800 uppercase">3. Carry-Over Lintas Tahun (2027+)</div>
+          <div class="text-xl font-extrabold text-amber-700 mt-1">${fmtShort(carryOver2027.reduce((s,r)=>s+r.planAmount,0))}</div>
+          <div class="text-xs text-slate-500 mt-1">${carryOver2027.length} termin kontrak 18/24 bln ke 2027</div>
+        </div>
+        <div class="card p-4 border-l-4 border-l-rose-500">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">4. Hold / Menunggu BAST Awal</div>
+          <div class="text-xl font-extrabold text-rose-700 mt-1">${fmtShort(holdBast.reduce((s,r)=>s+r.planAmount,0))}</div>
+          <div class="text-xs text-slate-500 mt-1">${holdBast.length} jadwal belum ada bulan rilis</div>
+        </div>
+      `;
+
+      // Group across allMsRecs (filtered by search/period mode) so 2026 vs 2027+ split is visible side by side
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const baseMsForTable = allMsRecs.filter(r => {
+        if (!matchesPoTimeFilter(r, msPeriodMode, msYearVal, msMonthVal)) return false;
+        if (q) {
+          const hay = `${r.id} ${r.customer} ${r.project} ${r.noPo} ${r.notes}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const svcMap = {};
+      baseMsForTable.forEach(r => {
+        const key = `${r.customer}|||${r.noPo}`;
+        if (!svcMap[key]) {
+          svcMap[key] = {
+            customer: r.customer,
+            project: r.project,
+            noPo: r.noPo,
+            poDate: r.poDate || '',
+            poDuration: r.poDuration || 0,
+            poDurationUnit: r.poDurationUnit || 'Bulan',
+            plan2026: 0,
+            plan2027Plus: 0,
+            actual: 0,
+            lagCount: 0,
+            holdCount: 0,
+            notes: new Set()
+          };
+        }
+        const yr = Number(r.planYear || 2026);
+        if (yr >= 2027) svcMap[key].plan2027Plus += r.planAmount;
+        else svcMap[key].plan2026 += r.planAmount;
+
+        svcMap[key].actual += r.actualMemo;
+        if (r.planPeriod === 'Belum Dijadwalkan') svcMap[key].holdCount++;
+        else if (r.serviceMonth !== r.planPeriod || yr !== Number(r.serviceYear || yr)) svcMap[key].lagCount++;
+        if (r.notes) svcMap[key].notes.add(r.notes);
+      });
+
+      document.getElementById('msServiceTable').innerHTML = Object.values(svcMap).sort((a,b) => (b.plan2026 + b.plan2027Plus) - (a.plan2026 + a.plan2027Plus)).map(s => {
+        let badges = [];
+        if (s.holdCount > 0) badges.push(`<span class="badge bg-rose-100 text-rose-800">Pending (${s.holdCount})</span>`);
+        else if (s.lagCount > 0) badges.push(`<span class="badge bg-indigo-100 text-indigo-800">Jeda BAST (${s.lagCount})</span>`);
+        else badges.push('<span class="badge bg-emerald-100 text-emerald-800">Normal</span>');
+
+        if (s.plan2027Plus > 0) {
+          badges.push('<span class="badge bg-amber-100 text-amber-800">Lintas Tahun 2027+</span>');
+        }
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-900">${s.customer}</div>
+              <div class="text-slate-500">${s.project}</div>
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="font-semibold text-slate-800">${s.noPo}</div>
+              <div class="text-[11px] text-slate-500">${formatPoMeta(s.poDate, s.poDuration, s.poDurationUnit)}</div>
+            </td>
+            <td class="py-2.5 px-3 space-y-1">${badges.join(' ')}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-slate-800">${fmtRp(s.plan2026)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-amber-700">${s.plan2027Plus > 0 ? fmtRp(s.plan2027Plus) : '-'}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">${fmtRp(s.actual)}</td>
+            <td class="py-2.5 px-3 text-slate-600 max-w-xs">${Array.from(s.notes).join('; ') || '-'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('contractTable').innerHTML = appState.contracts.map(c => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-semibold text-slate-800">${c.noProject}</td>
+          <td class="py-2 px-3"><span class="badge bg-slate-100 text-slate-700">${c.category}</span></td>
+          <td class="py-2 px-3">${c.description}</td>
+          <td class="py-2 px-3 text-slate-500">${c.noBast || '-'}</td>
+          <td class="py-2 px-3">${c.startDate || '-'}</td>
+          <td class="py-2 px-3 font-medium">${c.endDate || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderLedger(records) {
+      document.getElementById('ledgerCount').textContent = `Menampilkan ${records.length} baris`;
+      document.getElementById('ledgerTableBody').innerHTML = records.slice(0, 200).map(r => {
+        const done = r.actualMemo >= r.planAmount && r.planAmount > 0;
+        const partial = r.actualMemo > 0 && r.actualMemo < r.planAmount;
+        const statusHtml = done
+          ? '<span class="badge bg-emerald-100 text-emerald-800">MEMO TERBIT</span>'
+          : partial
+          ? '<span class="badge bg-amber-100 text-amber-800">PARSIAL</span>'
+          : '<span class="badge bg-slate-100 text-slate-700">OPEN / PLAN</span>';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2.5 font-mono text-[11px] text-slate-500">${r.id}</td>
+            <td class="py-2 px-2.5"><span class="badge ${r.division === 'Project Solution' ? 'bg-blue-100 text-blue-800' : 'bg-indigo-100 text-indigo-800'}">${r.division === 'Project Solution' ? 'PS' : 'MS'}</span></td>
+            <td class="py-2 px-2.5">
+              <div class="font-semibold text-slate-800">${r.noPo}</div>
+              <div class="text-[10px] text-slate-500">
+                Tgl: ${r.poDate ? fmtDateId(r.poDate) : '-'} | Dur: ${r.poDuration ? `${r.poDuration} ${r.poDurationUnit || 'Bulan'}` : '-'}
+              </div>
+            </td>
+            <td class="py-2 px-2.5">
+              <div class="font-semibold text-slate-900">${r.customer}</div>
+              <div class="text-[11px] text-slate-500 truncate max-w-xs">${r.project}</div>
+            </td>
+            <td class="py-2 px-2.5 font-medium text-slate-700">${r.milestone}</td>
+            <td class="py-2 px-2.5">
+              <span class="font-medium">${r.planPeriod}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${Number(r.planYear || 2026) >= 2027 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${r.planYear || 2026}</span>
+              <span class="text-slate-400 text-[10px]">(${r.planWeek})</span>
+            </td>
+            <td class="py-2 px-2.5 text-right font-medium">${fmtRp(r.planAmount)}</td>
+            <td class="py-2 px-2.5 text-right font-semibold text-emerald-700">${fmtRp(r.actualMemo)}</td>
+            <td class="py-2 px-2.5">${statusHtml}</td>
+            <td class="py-2 px-2.5 text-center no-print">
+              <button onclick="openEditModal('${r.id}')" class="bg-slate-800 hover:bg-slate-700 text-white text-[11px] px-2.5 py-1 rounded">Update</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tab) {
+      ['exec', 'po', 'ms', 'ledger'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'tab-active text-xs font-semibold px-4 py-2.5 rounded-lg transition'
+          : 'tab-inactive text-xs font-semibold px-4 py-2.5 rounded-lg transition';
+      });
+    }
+
+    // Modal & Form Logic
+    function populateMonthSelects() {
+      const opts = MONTHS.map(m => `<option value="${m}">${m}</option>`).join('');
+      ['psDpMonth', 'psBastMonth', 'psRetMonth', 'msStartMonth'].forEach(id => {
+        document.getElementById(id).innerHTML = opts;
+      });
+      document.getElementById('psDpMonth').value = 'January';
+      document.getElementById('psBastMonth').value = 'June';
+      document.getElementById('psRetMonth').value = 'December';
+      document.getElementById('edPlanPeriod').innerHTML = opts + '<option value="Belum Dijadwalkan">Belum Dijadwalkan</option>';
+    }
+
+    function updatePoEndPreview() {
+      const poDate = document.getElementById('inPoDate').value;
+      const dur = Number(document.getElementById('inPoDuration').value) || 0;
+      const unit = document.getElementById('inPoDurationUnit').value;
+      const endIso = calcPoEndDate(poDate, dur, unit);
+      document.getElementById('inPoEndPreview').textContent = endIso
+        ? `Berakhir: ${fmtDateId(endIso)}`
+        : 'Isi Tgl & Durasi PO';
+    }
+
+    function updateMsSplitPreview() {
+      const total = Number(document.getElementById('inPoTotal').value) || 0;
+      const startIdx = MONTHS.indexOf(document.getElementById('msStartMonth').value);
+      const startYear = Number(document.getElementById('msStartYear').value) || 2026;
+      const dur = Math.max(1, Number(document.getElementById('msMonths').value) || 1);
+      const lag = Number(document.getElementById('msLag').value) || 0;
+      const monthlyAmt = Math.round(total / dur);
+
+      const byYear = {};
+      for (let i = 0; i < dur; i++) {
+        const relAbs = startIdx + i + lag;
+        const relYear = startYear + Math.floor(relAbs / 12);
+        byYear[relYear] = (byYear[relYear] || { count: 0, amt: 0 });
+        byYear[relYear].count++;
+        byYear[relYear].amt += monthlyAmt;
+      }
+
+      const endSvcAbs = startIdx + dur - 1;
+      const endSvcMonth = MONTHS[endSvcAbs % 12];
+      const endSvcYear = startYear + Math.floor(endSvcAbs / 12);
+
+      const breakdownHtml = Object.keys(byYear).sort().map(yr =>
+        `<span class="inline-block mr-3 font-semibold ${Number(yr) >= 2027 ? 'text-amber-700' : 'text-indigo-800'}">Tahun ${yr}: ${byYear[yr].count} termin (${fmtRp(byYear[yr].amt)})</span>`
+      ).join('');
+
+      const el = document.getElementById('msMultiYearPreview');
+      if (el) {
+        el.innerHTML = `
+          <div>Periode Layanan: <b>${MONTHS[startIdx]} ${startYear}</b> s/d <b>${endSvcMonth} ${endSvcYear}</b> (${dur} bln @ <b>${fmtRp(monthlyAmt)}/bln</b>) • Jeda BAST: <b>+${lag} bln</b></div>
+          <div class="pt-1 border-t border-slate-100">${breakdownHtml}</div>
+        `;
+      }
+    }
+
+    function syncDurationToMs() {
+      const unit = document.getElementById('inPoDurationUnit').value;
+      const dur = Number(document.getElementById('inPoDuration').value) || 1;
+      if (unit === 'Bulan') {
+        document.getElementById('msMonths').value = dur;
+        updateMsSplitPreview();
+      }
+    }
+
+    function openNewPoModal(defaultType) {
+      const resolvedType = defaultType || (activeRole === 'MS' ? 'MS' : 'PS');
+      document.getElementById('inType').value = resolvedType;
+      if (!document.getElementById('inPoDate').value) {
+        document.getElementById('inPoDate').value = TODAY_ISO;
+      }
+      togglePoFormType();
+      recalcSplitPreview();
+      updatePoEndPreview();
+      updateMsSplitPreview();
+      document.getElementById('newPoModal').classList.remove('hidden');
+      document.getElementById('newPoModal').classList.add('flex');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      document.getElementById(id).classList.remove('flex');
+    }
+
+    function togglePoFormType() {
+      const t = document.getElementById('inType').value;
+      document.getElementById('formPsSection').classList.toggle('hidden', t !== 'PS');
+      document.getElementById('formMsSection').classList.toggle('hidden', t !== 'MS');
+    }
+
+    function recalcSplitPreview() {
+      const total = Number(document.getElementById('inPoTotal').value) || 0;
+      const dp = Number(document.getElementById('psDpPct').value) || 0;
+      const bast = Number(document.getElementById('psBastPct').value) || 0;
+      const ret = Number(document.getElementById('psRetPct').value) || 0;
+      document.getElementById('psDpRp').textContent = fmtRp(total * dp / 100);
+      document.getElementById('psBastRp').textContent = fmtRp(total * bast / 100);
+      document.getElementById('psRetRp').textContent = fmtRp(total * ret / 100);
+      const sum = dp + bast + ret;
+      const warn = document.getElementById('splitPctWarn');
+      warn.textContent = `Total Persentase: ${sum}% ${sum === 100 ? '(Valid)' : '(Harus tepat 100%)'}`;
+      warn.className = sum === 100 ? 'text-[11px] font-semibold text-emerald-700' : 'text-[11px] font-semibold text-rose-600';
+      updateMsSplitPreview();
+    }
+
+    function saveNewPo() {
+      const type = document.getElementById('inType').value;
+      const sales = document.getElementById('inSales').value;
+      const noPo = document.getElementById('inNoPo').value.trim() || `PO-${Date.now().toString().slice(-5)}`;
+      const poDate = document.getElementById('inPoDate').value;
+      const poDuration = Math.max(1, Number(document.getElementById('inPoDuration').value) || 1);
+      const poDurationUnit = document.getElementById('inPoDurationUnit').value;
+      const customer = document.getElementById('inCustomer').value.trim();
+      const project = document.getElementById('inProject').value.trim();
+      const total = Number(document.getElementById('inPoTotal').value) || 0;
+
+      if (!customer || !project || total <= 0) {
+        alert('Mohon lengkapi Customer, Nama Project/Layanan, dan Nilai PO.');
+        return;
+      }
+
+      if (type === 'PS') {
+        const dp = Number(document.getElementById('psDpPct').value) || 0;
+        const bast = Number(document.getElementById('psBastPct').value) || 0;
+        const ret = Number(document.getElementById('psRetPct').value) || 0;
+        if (dp + bast + ret !== 100) {
+          alert('Total persentase DP + BAST 1 + Retensi harus sama dengan 100%.');
+          return;
+        }
+        const stages = [
+          { label: `DP (${dp}%)`, pct: dp, month: document.getElementById('psDpMonth').value, week: 'W2' },
+          { label: `BAST 1 (${bast}%)`, pct: bast, month: document.getElementById('psBastMonth').value, week: 'W26' },
+          { label: `Retensi (${ret}%)`, pct: ret, month: document.getElementById('psRetMonth').value, week: 'W50' }
+        ].filter(s => s.pct > 0);
+
+        stages.forEach((st, idx) => {
+          appState.records.unshift({
+            id: `PRJ-NEW-${Date.now().toString().slice(-4)}-${idx+1}`,
+            division: 'Project Solution',
+            sales, customer, project,
+            noPo, poDate, poDuration, poDurationUnit,
+            hasRealPo: true,
+            milestone: st.label,
+            serviceMonth: st.month,
+            planPeriod: st.month,
+            planWeek: st.week,
+            poAmount: total,
+            planAmount: Math.round(total * st.pct / 100),
+            actualMemo: 0, actualInvoice: 0, actualPayment: 0,
+            notes: `Split termin otomatis (${st.label}) • Durasi PO ${poDuration} ${poDurationUnit}`
+          });
+        });
+      } else {
+        const startIdx = MONTHS.indexOf(document.getElementById('msStartMonth').value);
+        const startYear = Number(document.getElementById('msStartYear').value) || 2026;
+        const dur = Math.max(1, Number(document.getElementById('msMonths').value) || 1);
+        const lag = Number(document.getElementById('msLag').value) || 0;
+        const monthlyAmt = Math.round(total / dur);
+
+        for (let i = 0; i < dur; i++) {
+          const svcAbs = startIdx + i;
+          const svcMonth = MONTHS[svcAbs % 12];
+          const svcYear = startYear + Math.floor(svcAbs / 12);
+
+          const relAbs = startIdx + i + lag;
+          const relMonth = MONTHS[relAbs % 12];
+          const relYear = startYear + Math.floor(relAbs / 12);
+
+          const crossYearTag = relYear > startYear ? ` [Lintas Tahun ${relYear}]` : '';
+          appState.records.unshift({
+            id: `MT-NEW-${Date.now().toString().slice(-4)}-${i+1}`,
+            division: 'Manage Service',
+            sales, customer, project,
+            noPo, poDate, poDuration, poDurationUnit,
+            hasRealPo: true,
+            milestone: `Recurring ${svcMonth} ${svcYear}`,
+            serviceMonth: svcMonth,
+            serviceYear: svcYear,
+            planPeriod: relMonth,
+            planYear: relYear,
+            planWeek: 'W2',
+            poAmount: total,
+            planAmount: monthlyAmt,
+            actualMemo: 0, actualInvoice: 0, actualPayment: 0,
+            notes: `${lag > 0 ? `Jeda BAST +${lag} bln` : 'Rilis bulan layanan'} • Kontrak ${dur} bln${crossYearTag}`
+          });
+        }
+      }
+
+      saveState();
+      closeModal('newPoModal');
+      renderAll();
+      if (gasWebAppUrl) {
+        const created = appState.records.filter(r => r.noPo === noPo);
+        postToCloud({ action: 'ADD_RECORDS', records: created });
+      }
+    }
+
+    function openEditModal(id) {
+      const rec = appState.records.find(r => r.id === id);
+      if (!rec) return;
+      document.getElementById('edId').value = rec.id;
+      document.getElementById('edTitle').textContent = `${rec.customer} — ${rec.project}`;
+      document.getElementById('edSub').textContent = `ID: ${rec.id} | Divisi: ${rec.division}`;
+      document.getElementById('edNoPo').value = rec.noPo || '';
+      document.getElementById('edPoDate').value = rec.poDate || '';
+      document.getElementById('edPoDuration').value = rec.poDuration || '';
+      document.getElementById('edPoDurationUnit').value = rec.poDurationUnit || 'Bulan';
+      document.getElementById('edMilestone').value = rec.milestone;
+      document.getElementById('edPlanPeriod').value = rec.planPeriod;
+      document.getElementById('edPlanYear').value = String(rec.planYear || 2026);
+      document.getElementById('edPlanAmt').value = rec.planAmount;
+      document.getElementById('edActualMemo').value = rec.actualMemo;
+      document.getElementById('edNotes').value = rec.notes || '';
+      document.getElementById('editModal').classList.remove('hidden');
+      document.getElementById('editModal').classList.add('flex');
+    }
+
+    function fillFullActual() {
+      document.getElementById('edActualMemo').value = document.getElementById('edPlanAmt').value;
+    }
+
+    function saveEditRecord() {
+      const id = document.getElementById('edId').value;
+      const rec = appState.records.find(r => r.id === id);
+      if (!rec) return;
+
+      const oldNoPo = rec.noPo;
+      const newNoPo = document.getElementById('edNoPo').value.trim() || rec.noPo;
+      const newPoDate = document.getElementById('edPoDate').value;
+      const newPoDuration = Number(document.getElementById('edPoDuration').value) || 0;
+      const newPoDurationUnit = document.getElementById('edPoDurationUnit').value;
+
+      appState.records.forEach(item => {
+        if (item.noPo === oldNoPo) {
+          item.noPo = newNoPo;
+          item.poDate = newPoDate;
+          item.poDuration = newPoDuration;
+          item.poDurationUnit = newPoDurationUnit;
+        }
+      });
+
+      rec.milestone = document.getElementById('edMilestone').value;
+      rec.planPeriod = document.getElementById('edPlanPeriod').value;
+      rec.planYear = Number(document.getElementById('edPlanYear').value) || 2026;
+      rec.planAmount = Number(document.getElementById('edPlanAmt').value) || 0;
+      rec.actualMemo = Number(document.getElementById('edActualMemo').value) || 0;
+      rec.notes = document.getElementById('edNotes').value;
+      saveState();
+      closeModal('editModal');
+      renderAll();
+
+      if (gasWebAppUrl) {
+        postToCloud({
+          action: 'UPDATE_RECORD',
+          record: rec,
+          poMeta: {
+            oldNoPo: oldNoPo,
+            newNoPo: newNoPo,
+            poDate: newPoDate,
+            poDuration: newPoDuration,
+            poDurationUnit: newPoDurationUnit
+          }
+        });
+      }
+    }
+
+    function deleteCurrentRecord() {
+      const id = document.getElementById('edId').value;
+      const rec = appState.records.find(r => r.id === id);
+      if (!rec) return;
+      if (!confirm(`Hapus jadwal "${rec.customer} — ${rec.milestone}" (${rec.id})?`)) return;
+
+      appState.records = appState.records.filter(r => r.id !== id);
+      saveState();
+      closeModal('editModal');
+      renderAll();
+
+      if (gasWebAppUrl) {
+        postToCloud({ action: 'DELETE_RECORD', id: id });
+      }
+    }
+
     function exportJsonBackup() {
       const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'Memo_Tagih_Backup.json';
+      a.download = `Memo_Tagih_Dashboard_Backup_${new Date().toISOString().slice(0,10)}.json`;
       a.click();
     }
-    function renderAll() {
-      const yr = document.getElementById('filterYear').value;
-      const div = document.getElementById('filterDivision').value;
-      const q = (document.getElementById('searchInput').value || '').toLowerCase();
-      const rows = (appState.records || []).filter(r => {
-        const okYr = yr === 'ALL' || String(r.planYear || 2026) === yr;
-        const okDiv = div === 'ALL' || r.division === div;
-        const hay = [r.noPo, r.customer, r.project, r.milestone].join(' ').toLowerCase();
-        return okYr && okDiv && (!q || hay.includes(q));
-      });
-      const totalPlan = rows.reduce((s, r) => s + (Number(r.planAmount) || 0), 0);
-      const totalActual = rows.reduce((s, r) => s + (Number(r.actualMemo) || 0), 0);
-      const psVal = rows.filter(r => r.division === 'Project Solution').reduce((s, r) => s + (Number(r.planAmount) || 0), 0);
-      const msVal = rows.filter(r => r.division === 'Manage Service').reduce((s, r) => s + (Number(r.planAmount) || 0), 0);
-      const retVal = rows.filter(isRetentionRecord).reduce((s, r) => s + (Number(r.planAmount) || 0), 0);
-      const uniquePo = new Map();
-      rows.forEach(r => {
-        const k = normalizeNoPo(r.noPo) || r.project;
-        const amt = Number(r.poAmount || r.planAmount || 0);
-        if (!uniquePo.has(k) || amt > uniquePo.get(k)) uniquePo.set(k, amt);
-      });
-      const totalPoVal = Array.from(uniquePo.values()).reduce((s, v) => s + v, 0);
 
-      document.getElementById('dataSourceBadge').textContent = `${appState.sourceLabel} | ${rows.length} Jadwal`;
-      document.getElementById('kpiTotalPlan').textContent = fmtShort(totalPlan);
-      document.getElementById('kpiTotalSub').textContent = `${rows.length} jadwal penagihan aktif`;
-      document.getElementById('kpiActualMemo').textContent = fmtShort(totalActual);
-      document.getElementById('kpiAchPct').textContent = (totalPlan ? ((totalActual / totalPlan) * 100).toFixed(1) : '0.0') + '%';
-      document.getElementById('kpiGap').textContent = fmtShort(Math.max(0, totalPlan - totalActual));
-      document.getElementById('kpiPsVal').textContent = fmtShort(psVal);
-      document.getElementById('kpiMsVal').textContent = fmtShort(msVal);
-      document.getElementById('kpiAnnualPoCount').textContent = `${uniquePo.size} PO`;
-      document.getElementById('kpiAnnualPoValue').textContent = fmtShort(totalPoVal);
-      document.getElementById('kpiRetentionValue').textContent =
+
+    let isTheaterMode = false;
+    function applyFullWidthLayout(active) {
+      const headerInner = document.getElementById('headerInner');
+      const mainContainer = document.getElementById('mainContainer');
+      const label = document.getElementById('btnFullscreenLabel');
+      const btn = document.getElementById('btnFullscreen');
+      if (active) {
+        headerInner.classList.remove('max-w-[1600px]');
+        headerInner.classList.add('max-w-full');
+        mainContainer.classList.remove('max-w-[1600px]');
+        mainContainer.classList.add('max-w-full');
+        if (label) label.textContent = 'Keluar Layar Penuh';
+        if (btn) {
+          btn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+          btn.classList.add('bg-rose-600', 'hover:bg-rose-500');
+        }
+      } else {
+        headerInner.classList.remove('max-w-full');
+        headerInner.classList.add('max-w-[1600px]');
+        mainContainer.classList.remove('max-w-full');
+        mainContainer.classList.add('max-w-[1600px]');
+        if (label) label.textContent = 'Layar Penuh';
+        if (btn) {
+          btn.classList.remove('bg-rose-600', 'hover:bg-rose-500');
+          btn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+        }
+      }
+      setTimeout(() => {
+        if (monthlyChartInst) monthlyChartInst.resize();
+        if (stageChartInst) stageChartInst.resize();
+      }, 150);
+    }
+
+    function toggleFullscreenMode() {
+      if (!document.fullscreenElement && !isTheaterMode) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().then(() => {
+            isTheaterMode = true;
+            applyFullWidthLayout(true);
+          }).catch(() => {
+            isTheaterMode = true;
+            applyFullWidthLayout(true);
+          });
+        } else {
+          isTheaterMode = true;
+          applyFullWidthLayout(true);
+        }
+      } else {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        isTheaterMode = false;
+        applyFullWidthLayout(false);
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const inFs = Boolean(document.fullscreenElement);
+      isTheaterMode = inFs;
+      applyFullWidthLayout(inFs);
+    });
+
+
+    // =========================================================================
+    // GOOGLE SHEETS CLOUD SYNC & ADMIN ROLE MANAGEMENT (v8)
+    // =========================================================================
+    // Opsional: Tempelkan URL Web App (/exec) di dalam tanda kutip di bawah ini jika ingin tertanam permanen di file HTML
+    const DEFAULT_GAS_WEBAPP_URL = '';
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramGasUrl = urlParams.get('gas') ? decodeURIComponent(urlParams.get('gas')) : '';
+    const isMgmtViewer = (urlParams.get('view') === 'mgmt' || urlParams.get('mode') === 'viewer');
+
+    if (paramGasUrl) {
+      localStorage.setItem('starcom_gas_webapp_url', paramGasUrl);
+    }
+
+    let gasWebAppUrl = paramGasUrl || localStorage.getItem('starcom_gas_webapp_url') || DEFAULT_GAS_WEBAPP_URL;
+    let actorName = localStorage.getItem('starcom_actor_name') || '';
+    let activeRole = isMgmtViewer ? 'ALL' : (localStorage.getItem('starcom_active_role') || 'ALL');
+
+    function buildMgmtShareUrl() {
+      const baseUrl = window.location.href.split('?')[0];
+      const u = new URL(baseUrl);
+      u.searchParams.set('view', 'mgmt');
+      if (gasWebAppUrl) {
+        u.searchParams.set('gas', gasWebAppUrl);
+      }
+      return u.toString();
+    }
+
+    function copyMgmtShareLink() {
+      const inp = document.getElementById('inMgmtShareLink');
+      if (!inp) return;
+      inp.value = buildMgmtShareUrl();
+      inp.select();
+      navigator.clipboard?.writeText(inp.value);
+      alert('Link Read-Only Manajemen berhasil disalin!\n\nCatatan: Pastikan file HTML ini sudah diunggah ke hosting online (misalnya Netlify Drop / GitHub Pages) sebelum link dibagikan ke Manajemen.');
+    }
+
+    function applyViewerRestrictions() {
+  if (!isMgmtViewer) return;
+  document.body.classList.add('mgmt-readonly');
+  const style = document.createElement('style');
+  style.textContent = `
+    body.mgmt-readonly #mgmtViewerBadge,
+    body.mgmt-readonly #roleSelectorBox,
+    body.mgmt-readonly #btnImportExcel,
+    body.mgmt-readonly #btnHeaderNewPo,
+    body.mgmt-readonly #btnHeaderBackup,
+    body.mgmt-readonly button[onclick*="openNewPoModal"],
+    body.mgmt-readonly button[onclick*="openEditModal"] {
+      display: none !important;
+    }
+  `;
+  document.head.appendChild(style);
+  const badge = document.getElementById('mgmtViewerBadge');
+  if (badge) {
+    badge.classList.remove('flex', 'inline-flex');
+    badge.classList.add('hidden');
+  }
+}
+    
+
+    function getActorLabel() {
+      const roleMap = { ALL: 'Executive', PS: 'Admin PS', MS: 'Admin MS' };
+      const rLabel = roleMap[activeRole] || 'Admin';
+      return actorName ? `${actorName} (${rLabel})` : rLabel;
+    }
+
+    function updateCloudBadge(state, text) {
+      const dot = document.getElementById('cloudDot');
+      const lbl = document.getElementById('cloudStatusLabel');
+      const btnRefresh = document.getElementById('btnRefreshCloud');
+      if (!dot || !lbl) return;
+
+      if (state === 'CONNECTED') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        lbl.textContent = text || 'Cloud Terhubung';
+        if (btnRefresh) btnRefresh.classList.remove('hidden');
+      } else if (state === 'SYNCING') {
+        dot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-ping';
+        lbl.textContent = text || 'Menyinkronkan...';
+        if (btnRefresh) btnRefresh.classList.remove('hidden');
+      } else if (state === 'ERROR') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        lbl.textContent = text || 'Gagal Sync';
+        if (btnRefresh) btnRefresh.classList.remove('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        lbl.textContent = 'Mode Lokal';
+        if (btnRefresh) btnRefresh.classList.add('hidden');
+      }
+    }
+
+    function openCloudConfigModal() {
+      if (isMgmtViewer) {
+        syncFromCloud(true);
+        return;
+      }
+      if (document.getElementById('inMgmtShareLink')) {
+        document.getElementById('inMgmtShareLink').value = buildMgmtShareUrl();
+      }
+      document.getElementById('inGasUrl').value = gasWebAppUrl;
+      document.getElementById('inActorName').value = actorName;
+      document.getElementById('cloudSyncMessage').textContent = gasWebAppUrl
+        ? 'Status: Terhubung ke Google Apps Script Web App.'
+        : 'Status: Belum terhubung. Data saat ini tersimpan di browser lokal.';
+      document.getElementById('cloudModal').classList.remove('hidden');
+      document.getElementById('cloudModal').classList.add('flex');
+    }
+
+    async function saveCloudConfig() {
+      const url = document.getElementById('inGasUrl').value.trim();
+      const name = document.getElementById('inActorName').value.trim();
+      gasWebAppUrl = url;
+      actorName = name;
+      localStorage.setItem('starcom_gas_webapp_url', gasWebAppUrl);
+      localStorage.setItem('starcom_actor_name', actorName);
+
+      if (!gasWebAppUrl) {
+        updateCloudBadge('LOCAL');
+        closeModal('cloudModal');
+        return;
+      }
+      await syncFromCloud(true);
+      closeModal('cloudModal');
+    }
+
+    function disconnectCloud() {
+      gasWebAppUrl = '';
+      localStorage.removeItem('starcom_gas_webapp_url');
+      updateCloudBadge('LOCAL');
+      closeModal('cloudModal');
+    }
+
+    async function syncFromCloud(showAlert = false) {
+      if (!gasWebAppUrl) return;
+      updateCloudBadge('SYNCING', 'Mengambil Data...');
+      try {
+        const res = await fetch(gasWebAppUrl);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Respons server tidak valid');
+
+        if (Array.isArray(json.records) && json.records.length > 0) {
+          appState.records = json.records;
+          appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (${json.records.length} Baris)`;
+        } else {
+          appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (Kosong - Siap Upload)`;
+        }
+        if (Array.isArray(json.contracts) && json.contracts.length > 0) {
+          appState.contracts = json.contracts;
+        }
+        saveState();
+        renderAll();
+        updateCloudBadge('CONNECTED', 'Google Sheets Live');
+        if (showAlert) {
+          console.log('Cloud sync selesai:', json.serverTime);
+        }
+      } catch (err) {
+        updateCloudBadge('ERROR', 'Error Sync');
+        if (showAlert) {
+          alert('Gagal terhubung ke Google Sheets: ' + err.message);
+        }
+      }
+    }
+
+    async function postToCloud(payload) {
+      if (!gasWebAppUrl) return;
+      updateCloudBadge('SYNCING', 'Menyimpan...');
+      try {
+        payload.actor = getActorLabel();
+        const res = await fetch(gasWebAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Gagal menyimpan ke Sheets');
+        if (Array.isArray(json.records)) {
+          appState.records = json.records;
+          appState.sourceLabel = `Google Sheets Live (${json.records.length} Baris)`;
+          saveState();
+          renderAll();
+        }
+        updateCloudBadge('CONNECTED', 'Tersimpan di Sheets');
+      } catch (err) {
+        updateCloudBadge('ERROR', 'Gagal Simpan');
+        alert('Perubahan tersimpan lokal, namun gagal sinkron ke Google Sheets: ' + err.message);
+      }
+    }
+
+    async function pushFullDatasetToCloud() {
+      if (!gasWebAppUrl) {
+        const url = document.getElementById('inGasUrl').value.trim();
+        if (!url) {
+          alert('Masukkan Web App URL Google Apps Script terlebih dahulu.');
+          return;
+        }
+        gasWebAppUrl = url;
+        localStorage.setItem('starcom_gas_webapp_url', gasWebAppUrl);
+      }
+      if (!confirm(`Upload seluruh ${appState.records.length} baris data lokal saat ini ke tab Master_Tagih di Google Sheets?`)) return;
+      const msgEl = document.getElementById('cloudSyncMessage');
+      if (msgEl) msgEl.textContent = 'Mengunggah dataset ke Google Sheets...';
+      await postToCloud({
+        action: 'SYNC_ALL',
+        records: appState.records,
+        contracts: appState.contracts
+      });
+      if (msgEl) msgEl.textContent = 'Berhasil mengunggah seluruh dataset ke Google Sheets!';
+    }
+
+    function applyUserRole() {
+      const sel = document.getElementById('activeUserRole');
+      if (!sel) return;
+      activeRole = sel.value;
+      localStorage.setItem('starcom_active_role', activeRole);
+
+      const divFilter = document.getElementById('filterDivision');
+      if (activeRole === 'PS') {
+        if (divFilter) divFilter.value = 'Project Solution';
+        switchTab('po');
+      } else if (activeRole === 'MS') {
+        if (divFilter) divFilter.value = 'Manage Service';
+        switchTab('ms');
+      } else {
+        if (divFilter) divFilter.value = 'ALL';
+        switchTab('exec');
+      }
+      renderAll();
+    }
+
+    applyViewerRestrictions();
+    populateMonthSelects();
+    if (document.getElementById('activeUserRole')) {
+      document.getElementById('activeUserRole').value = activeRole;
+      if (activeRole === 'PS') {
+        document.getElementById('filterDivision').value = 'Project Solution';
+        switchTab('po');
+      } else if (activeRole === 'MS') {
+        document.getElementById('filterDivision').value = 'Manage Service';
+        switchTab('ms');
+      }
+    }
+    renderAll();
+    if (gasWebAppUrl) {
+      syncFromCloud(false);
+    } else {
+      updateCloudBadge('LOCAL');
+    }
+	let activeRevisionRecordId = null;
+const META_REVISION_STORAGE_KEY = 'memo_tagih_meta_revisions_v1';
+
+function isMgmtReadOnlyMode() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('view') === 'mgmt';
+}
+
+function loadLocalMetaRevisions() {
+  try {
+    return JSON.parse(localStorage.getItem(META_REVISION_STORAGE_KEY) || '[]');
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveLocalMetaRevisions(list) {
+  localStorage.setItem(META_REVISION_STORAGE_KEY, JSON.stringify(list));
+}
+
+function getUpcomingMetaReminders(items, currentWeekKey) {
+  const yr = document.getElementById('filterYear')?.value || '2026';
+  return (items || []).filter(r => {
+    const wk = normalizePlanWeekKey(r, yr);
+    const planAmt = Number(r.planAmount || 0);
+    const issued = Number(r.actualMemo || 0);
+    return wk && currentWeekKey && wk === currentWeekKey && planAmt > 0 && issued < planAmt;
+  });
+}
+
+function getMissedMetaTargets(items, currentWeekKey) {
+  const yr = document.getElementById('filterYear')?.value || '2026';
+  return (items || []).filter(r => {
+    const wk = normalizePlanWeekKey(r, yr);
+    const planAmt = Number(r.planAmount || 0);
+    const issued = Number(r.actualMemo || 0);
+    return wk && currentWeekKey && wk < currentWeekKey && planAmt > 0 && issued < planAmt;
+  });
+}
+
+function renderMetaNotifications(items) {
+  const box = document.getElementById('metaOverdueBanner');
+  if (!box) return;
+
+  const currentWeek = getIsoWeekKey(new Date().toISOString().slice(0, 10));
+  const dueSoon = getUpcomingMetaReminders(items, currentWeek);
+  const missed = getMissedMetaTargets(items, currentWeek);
+  const readOnly = isMgmtReadOnlyMode();
+
+  if (!dueSoon.length && !missed.length) {
+    box.className = 'hidden';
+    box.innerHTML = '';
+    return;
+  }
+
+  const missedGap = missed.reduce((s, r) => s + Math.max(0, Number(r.planAmount || 0) - Number(r.actualMemo || 0)), 0);
+  const dueGap = dueSoon.reduce((s, r) => s + Math.max(0, Number(r.planAmount || 0) - Number(r.actualMemo || 0)), 0);
+
+  const actionBtn = readOnly
+    ? `<span class="text-[11px] font-semibold text-slate-600 bg-white/80 border border-slate-300 px-2.5 py-1 rounded-lg">Mode Read-Only</span>`
+    : (missed.length
+        ? `<button type="button" onclick="openMetaRevisionModal('${missed[0].id}')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Revisi Target Terlewat</button>`
+        : '');
+
+  box.className = 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 mb-4';
+  box.innerHTML = `
+    <div class="text-xs text-slate-800 space-y-0.5">
+      ${dueSoon.length ? `<div><span class="font-bold text-amber-800">Pengingat Minggu Ini (${currentWeek}):</span> ${dueSoon.length} jadwal belum terbit penuh (sisa ${fmtRp(dueGap)}).</div>` : ''}
+      ${missed.length ? `<div><span class="font-bold text-rose-700">Target Terlewat (&lt; ${currentWeek}):</span> ${missed.length} jadwal belum tercapai (sisa ${fmtRp(missedGap)}). Riwayat target awal tetap disimpan.</div>` : ''}
+    </div>
+    ${actionBtn}
+  `;
+}
+
+function openMetaRevisionModal(recordId) {
+  if (isMgmtReadOnlyMode()) return;
+  const rec = (appState.records || []).find(r => String(r.id) === String(recordId));
+  if (!rec) return;
+
+  const yr = document.getElementById('filterYear')?.value || '2026';
+  const curWeek = normalizePlanWeekKey(rec, yr) || '-';
+  const initWeek = rec.initial_meta_week_iso || curWeek;
+  const initAmt = Number(rec.initialPlanAmount ?? rec.planAmount ?? 0);
+  const curAmt = Number(rec.planAmount || 0);
+  const issued = Number(rec.actualMemo || 0);
+
+  activeRevisionRecordId = rec.id;
+  document.getElementById('revMetaContext').textContent = `${rec.noPo || rec.id} • ${rec.customer || '-'} • ${rec.project || '-'}`;
+  document.getElementById('revInitialInfo').textContent = `${initWeek} (${fmtRp(initAmt)})`;
+  document.getElementById('revCurrentInfo').textContent = `${curWeek} (${fmtRp(curAmt)})`;
+  document.getElementById('revIssuedInfo').textContent = fmtRp(issued);
+
+  const nextWeekMatch = /^(\d{4})-W(\d{2})$/.exec(curWeek);
+  const suggestedWeek = nextWeekMatch
+    ? `${nextWeekMatch[1]}-W${String(Math.min(52, Number(nextWeekMatch[2]) + 1)).padStart(2, '0')}`
+    : curWeek;
+
+  ['revNewWeek', 'revNewAmount', 'revReason'].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.disabled = false;
+  el.readOnly = false;
+  if (!el.dataset.boundGuard) {
+    el.dataset.boundGuard = '1';
+    el.addEventListener('keydown', e => e.stopPropagation(), true);
+    el.addEventListener('keypress', e => e.stopPropagation(), true);
+    el.addEventListener('beforeinput', e => e.stopPropagation(), true);
+  }
+});
+  document.getElementById('revNewWeek').value = suggestedWeek;
+  document.getElementById('revNewAmount').value = Math.max(0, curAmt - issued);
+  document.getElementById('revReason').value = '';
+
+  const modal = document.getElementById('metaRevisionModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeMetaRevisionModal() {
+  activeRevisionRecordId = null;
+  const modal = document.getElementById('metaRevisionModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+window.APPS_SCRIPT_URL = window.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbwntmbYfLrC3BXsBWRR4dkuMMWQvHFgAD1xRtRmJ2NC1MB7Ja7WyGXvKv6wA4w-Qm/exec';
+
+async function syncMetaRevisionToSheet(revisionEntry, updatedRecord) {
+  if (!window.APPS_SCRIPT_URL) return;
+  try {
+    const rev = revisionEntry || {};
+    const rec = updatedRecord || {};
+    await fetch(window.APPS_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'REVISE_META_TARGET',
+        recordId: rec.id || rev.recordId || '',
+        noPo: rec.noPo || rev.noPo || '',
+        customer: rec.customer || rev.customer || '',
+        oldWeek: rev.oldWeek || rec.initial_meta_week_iso || '',
+        newWeek: rev.newWeek || rec.planWeek || '',
+        oldAmount: Number(rev.oldAmount ?? rec.initialPlanAmount ?? 0),
+        newAmount: Number(rev.newAmount ?? rec.planAmount ?? 0),
+        reason: rev.reason || rec.lastRevisionNote || '',
+        userRole: rev.userRole || rec.updatedBy || 'Admin Memo-Tagih'
+      })
+    });
+  } catch (err) {
+    console.warn('Gagal sinkron revisi ke Sheet, tersimpan di cache lokal:', err);
+  }
+}
+
+async function submitMetaRevision() {
+  if (isMgmtReadOnlyMode() || !activeRevisionRecordId) return;
+  const rec = (appState.records || []).find(r => String(r.id) === String(activeRevisionRecordId));
+  if (!rec) return;
+
+  const newWeek = String(document.getElementById('revNewWeek').value || '').trim();
+  const newAmount = Number(document.getElementById('revNewAmount').value || 0);
+  const reason = String(document.getElementById('revReason').value || '').trim();
+
+  if (!/^\d{4}-W\d{2}$/.test(newWeek)) {
+    alert('Format Week Target Baru harus ISO, contoh: 2026-W02');
+    return;
+  }
+  if (!reason) {
+    alert('Alasan tidak tercapai wajib diisi agar audit history jelas.');
+    return;
+  }
+
+  const yr = document.getElementById('filterYear')?.value || '2026';
+  const oldWeek = normalizePlanWeekKey(rec, yr) || '-';
+  const oldAmount = Number(rec.planAmount || 0);
+
+  if (rec.initialPlanAmount === undefined) rec.initialPlanAmount = oldAmount;
+  if (!rec.initial_meta_week_iso) rec.initial_meta_week_iso = oldWeek;
+
+  const revisionEntry = {
+    timestamp: new Date().toISOString(),
+    recordId: rec.id,
+    noPo: rec.noPo || '',
+    project: rec.project || '',
+    fromWeek: oldWeek,
+    toWeek: newWeek,
+    oldAmount,
+    newAmount,
+    issuedAtRevision: Number(rec.actualMemo || 0),
+    reason,
+    updatedBy: 'Admin Operasional'
+  };
+
+  rec.planAmount = newAmount;
+  rec.planWeek = newWeek.split('-')[1];
+  rec.meta_week_iso = newWeek;
+  rec.revisionCount = Number(rec.revisionCount || 0) + 1;
+  rec.lastRevisionNote = `${oldWeek} -> ${newWeek}: ${reason}`;
+
+  const history = loadLocalMetaRevisions();
+  history.push(revisionEntry);
+  saveLocalMetaRevisions(history);
+
+  await syncMetaRevisionToSheet(revisionEntry, rec);
+
+  closeMetaRevisionModal();
+  renderAll();
+}
+function getRecordYear(rec) {
+      if (rec.planYear) return Number(rec.planYear);
+      if (rec.poDate && /^\d{4}/.test(String(rec.poDate))) return Number(String(rec.poDate).slice(0, 4));
+      return 2026;
+    }
+
+var lastAnnualPoList = window.lastAnnualPoList || [];
+var lastRetentionList = window.lastRetentionList || [];
+
+    function isRetentionRecord(rec) {
+      const txt = `${rec.milestone || ''} ${rec.notes || ''} ${rec.project || ''}`.toLowerCase();
+      return txt.includes('retensi') || txt.includes('retention');
+    }
+
+    function getRetentionEndDateLabel(rec) {
+      // Gunakan calcPoEndDate jika poDate & poDuration tersedia
+      if (rec.poDate && rec.poDuration) {
+        const endIso = calcPoEndDate(rec.poDate, rec.poDuration, rec.poDurationUnit || 'Bulan');
+        if (endIso) return fmtDateId(endIso);
+      }
+      // Fallback ke bulan/tahun rencana rilis retensi
+      const period = rec.planPeriod || 'Belum Dijadwalkan';
+      const yr = rec.planYear || 2026;
+      const wk = rec.planWeek ? ` (${rec.planWeek})` : '';
+      return `${period} ${yr}${wk}`;
+    }
+
+    function toggleAnnualPoDetail() {
+      const panel = document.getElementById('annualPoDetailPanel');
+      if (!panel) return;
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isHidden);
+      if (isHidden) {
+        const retPanel = document.getElementById('retentionDetailPanel');
+        if (retPanel) retPanel.classList.add('hidden');
+        renderAnnualPoDetailTable();
+      }
+    }
+
+    function toggleRetentionDetail() {
+      const panel = document.getElementById('retentionDetailPanel');
+      if (!panel) return;
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isHidden);
+      if (isHidden) {
+        const poPanel = document.getElementById('annualPoDetailPanel');
+        if (poPanel) poPanel.classList.add('hidden');
+        renderRetentionDetailTable();
+      }
+    }
+
+    function renderAnnualPoDetailTable() {
+      const tbody = document.getElementById('annualPoDetailBody');
+      if (!tbody) return;
+      if (!lastAnnualPoList.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">Tidak ada PO pada filter aktif.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lastAnnualPoList
+        .sort((a, b) => b.amount - a.amount)
+        .map(p => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-mono font-semibold text-slate-800">${p.noPo}</td>
+            <td class="py-2 px-3">
+              <span class="badge ${p.division === 'Project Solution' ? 'bg-blue-100 text-blue-800' : 'bg-indigo-100 text-indigo-800'}">
+                ${p.division === 'Project Solution' ? 'PS' : 'MS'}
+              </span>
+            </td>
+            <td class="py-2 px-3">
+              <div class="font-semibold text-slate-900">${p.customer || '-'}</div>
+              <div class="text-[11px] text-slate-500">${p.project || '-'}</div>
+            </td>
+            <td class="py-2 px-3 text-center">
+              <span class="badge ${p.isPending ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
+                ${p.isPending ? 'Pending' : 'Resmi'}
+              </span>
+            </td>
+            <td class="py-2 px-3 text-right font-bold text-slate-900">${fmtRp(p.amount)}</td>
+          </tr>
+        `).join('');
+    }
+
+    function renderRetentionDetailTable() {
+      const tbody = document.getElementById('retentionDetailBody');
+      if (!tbody) return;
+      if (!lastRetentionList.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">Tidak ada data retensi pada filter aktif.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lastRetentionList
+        .sort((a, b) => b.planAmount - a.planAmount)
+        .map(r => {
+          const done = Number(r.actualMemo || 0) >= Number(r.planAmount || 0) && Number(r.planAmount || 0) > 0;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-mono font-semibold text-slate-800">${r.noPo || '-'}</td>
+              <td class="py-2 px-3">
+                <div class="font-semibold text-slate-900">${r.customer || '-'}</div>
+                <div class="text-[11px] text-slate-500">${r.project || '-'}</div>
+              </td>
+              <td class="py-2 px-3 text-slate-700">${r.milestone || 'Retensi'}</td>
+              <td class="py-2 px-3 font-medium text-rose-700">${getRetentionEndDateLabel(r)}</td>
+              <td class="py-2 px-3 text-right font-bold text-slate-900">${fmtRp(r.planAmount)}</td>
+              <td class="py-2 px-3 text-center">
+                <span class="badge ${done ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                  ${done ? 'Sudah Cair/Terbit' : 'Menunggu Cair'}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+    }
+function getRecordYearSafe(rec) {
+      const candidates = [
+        rec.planYear,
+        rec.plan_year,
+        rec.year,
+        rec.meta_week_iso && String(rec.meta_week_iso).slice(0, 4),
+        rec.poDate && String(rec.poDate).match(/\d{4}/)?.[0]
+      ];
+      for (const v of candidates) {
+        const n = Number(v);
+        if (n >= 2020 && n <= 2035) return n;
+      }
+      return 2026;
+    }
+
+    function computeAnnualPoSummary(records, selectedYear = '2026', divisionFilter = 'ALL') {
+      const poMap = new Map();
+      const retentionRows = [];
+      const retentionPoSet = new Set();
+      let rowCount = 0;
+
+      const list = Array.isArray(records) ? records : [];
+      const filteredList = list.filter(r => {
+        const yr = getRecordYearSafe(r);
+        const yearOk = selectedYear === 'ALL' || String(yr) === String(selectedYear);
+        const divOk = divisionFilter === 'ALL' || !r.division || r.division === divisionFilter;
+        return yearOk && divOk;
+      });
+
+      // Fallback: jika hasil filter tahun 0 padahal records ada (mis. field tahun tidak terisi di objek), pakai records apa adanya
+      const sourceRows = filteredList.length > 0 ? filteredList : list;
+
+      sourceRows.forEach(r => {
+        rowCount++;
+        const rawPo = String(r.noPo || r.no_po || r.poNumber || r.id || '').trim();
+        const key = rawPo.toUpperCase() || `ROW-${rowCount}`;
+        const isPending = r.hasRealPo === false || /^PENDING-/i.test(rawPo) || !rawPo;
+        const poAmt = Number(r.poAmount ?? r.po_amount ?? r.planAmount ?? 0) || 0;
+
+        if (!poMap.has(key)) {
+          poMap.set(key, {
+            key,
+            noPo: rawPo || key,
+            division: r.division || '-',
+            customer: r.customer || '',
+            project: r.project || r.namaProject || r.contractName || '',
+            isPending,
+            amount: poAmt
+          });
+        } else {
+          const cur = poMap.get(key);
+          if (poAmt > cur.amount) cur.amount = poAmt;
+          if (!isPending) cur.isPending = false;
+        }
+
+        if (isRetentionRecord(r)) {
+          retentionRows.push(r);
+          retentionPoSet.add(key);
+        }
+      });
+
+      let realCount = 0, pendingCount = 0, realValue = 0, pendingValue = 0;
+      poMap.forEach(item => {
+        if (item.isPending) { pendingCount++; pendingValue += item.amount; }
+        else { realCount++; realValue += item.amount; }
+      });
+
+      const retentionTotal = retentionRows.reduce(
+        (s, r) => s + (Number(r.planAmount ?? r.poAmount ?? 0) || 0),
+        0
+      );
+
+      return {
+        totalCount: poMap.size,
+        realCount,
+        pendingCount,
+        rowCount,
+        totalValue: realValue + pendingValue,
+        realValue,
+        pendingValue,
+        poList: Array.from(poMap.values()),
+        retentionRows,
+        retentionPoCount: retentionPoSet.size,
+        retentionTotal
+      };
+    }
+
+    function renderAnnualPoSummary(allRecords) {
+      const yrSel = document.getElementById('filterYear')?.value || '2026';
+      const divSel = document.getElementById('filterDivision')?.value || 'ALL';
+      const summary = computeAnnualPoSummary(allRecords, yrSel, divSel);
+      const yearLabel = yrSel === 'ALL' ? '2026–2028' : yrSel;
+      const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+
+lastAnnualPoList = summary.poList || [];
+lastRetentionList = summary.retentionRows || [];
+window.lastAnnualPoList = lastAnnualPoList;
+window.lastRetentionList = lastRetentionList;
+
+      setText('kpiAnnualPoYearLabel', yearLabel);
+      setText('kpiAnnualPoValYearLabel', yearLabel);
+      setText('annualPoDetailYearLabel', yearLabel);
+      setText('kpiRetentionYearLabel', yearLabel);
+      setText('retentionDetailYearLabel', yearLabel);
+
+      setText('kpiAnnualPoCount', `${summary.totalCount} PO`);
+      setText('kpiAnnualPoCountSub', `Resmi: ${summary.realCount} • Pending: ${summary.pendingCount} • ${summary.rowCount} baris jadwal`);
+      setText('kpiAnnualPoValue', fmtShort(summary.totalValue));
+      setText('kpiAnnualPoValueSub', `${fmtRp(summary.totalValue)} (Resmi: ${fmtShort(summary.realValue)} • Pending: ${fmtShort(summary.pendingValue)})`);
+
+      // Kartu Retensi (tampil penuh saat Project Solution / ALL)
+      setText('kpiRetentionValue', fmtShort(summary.retentionTotal));
+      setText('kpiRetentionSub', `${summary.retentionPoCount} PO • ${summary.retentionRows.length} termin (${fmtRp(summary.retentionTotal)})`);
+
+      const poPanel = document.getElementById('annualPoDetailPanel');
+      if (poPanel && !poPanel.classList.contains('hidden')) renderAnnualPoDetailTable();
+
+      const retPanel = document.getElementById('retentionDetailPanel');
+      if (retPanel && !retPanel.classList.contains('hidden')) renderRetentionDetailTable();
+    }
+  </script>
+ 
+ <div id="metaRevisionModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+  <div class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl border border-slate-200 space-y-4" onmousedown="event.stopPropagation()" onkeydown="event.stopPropagation()">
+  
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Revisi Target META (History Tetap Tersimpan)</h3>
+        <p id="revMetaContext" class="text-xs text-slate-500 mt-0.5">-</p>
+      </div>
+      <button type="button" onclick="closeMetaRevisionModal()" class="text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
+    </div>
+
+   <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs">
+  <div>
+    <div class="text-[11px] text-slate-500">Target Awal</div>
+    <div id="revInitialInfo" class="font-semibold text-slate-800 break-words">-</div>
+  </div>
+  <div>
+    <div class="text-[11px] text-slate-500">Target Aktif</div>
+    <div id="revCurrentInfo" class="font-semibold text-slate-800 break-words">-</div>
+  </div>
+  <div>
+    <div class="text-[11px] text-slate-500">Realisasi Terbit</div>
+    <div id="revIssuedInfo" class="font-semibold text-emerald-700 break-words">-</div>
+  </div>
+</div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <label class="space-y-1">
+        <span class="font-semibold text-slate-700">Week Target Baru (ISO)</span>
+        <input id="revNewWeek" type="text" placeholder="2026-W02" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 bg-white caret-slate-900" />
+      </label>
+      <label class="space-y-1">
+        <span class="font-semibold text-slate-700">Nominal Target Baru (Rp)</span>
+        <input id="revNewAmount" type="number" min="0" step="1000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 bg-white caret-slate-900" />
+      </label>
+    </div>
+
+    <label class="block space-y-1 text-xs">
+      <span class="font-semibold text-slate-700">Alasan Tidak Tercapai / Catatan Revisi (Wajib)</span>
+      <textarea id="revReason" rows="3" placeholder="Contoh: Menunggu BAST / revisi PO dari customer, digeser dari W01 ke W02." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 bg-white caret-slate-900"></textarea>
+
+    </label>
+
+    <div class="flex items-center justify-end gap-2 pt-2">
+      <button type="button" onclick="closeMetaRevisionModal()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700">Batal</button>
+      <button type="button" onclick="submitMetaRevision()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Simpan Revisi & Catat History</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
