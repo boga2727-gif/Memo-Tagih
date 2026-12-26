@@ -227,6 +227,34 @@
         <div id="kpiLagBadge" class="text-[11px] text-indigo-700 font-medium mt-2">0 jadwal MS rilis lintas bulan</div>
       </div>
     </section>
+	<!-- Ringkasan PO Tahunan (Deduplikasi No PO) -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="card p-4 border-l-4 border-l-cyan-600 flex items-center justify-between gap-4">
+        <div>
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Jumlah PO (<span id="kpiAnnualPoYearLabel">2026</span>)
+          </div>
+          <div id="kpiAnnualPoCount" class="text-2xl font-extrabold text-slate-900 mt-1">0 PO</div>
+          <div id="kpiAnnualPoCountSub" class="text-xs text-slate-500 mt-1">
+            Resmi: 0 • Pending: 0 • 0 baris jadwal
+          </div>
+        </div>
+        <span class="badge bg-cyan-100 text-cyan-800 shrink-0">Unik No PO</span>
+      </div>
+
+      <div class="card p-4 border-l-4 border-l-violet-600 flex items-center justify-between gap-4">
+        <div>
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Total Nilai PO (<span id="kpiAnnualPoValYearLabel">2026</span>)
+          </div>
+          <div id="kpiAnnualPoValue" class="text-2xl font-extrabold text-violet-900 mt-1">Rp 0</div>
+          <div id="kpiAnnualPoValueSub" class="text-xs text-slate-500 mt-1">
+            Resmi: Rp 0 • Pending: Rp 0
+          </div>
+        </div>
+        <span class="badge bg-violet-100 text-violet-800 shrink-0">Tahunan</span>
+      </div>
+    </section>
 	<div id="metaOverdueBanner" class="hidden"></div>
 <section id="metaWeeklyCard" class="card p-4 space-y-3 no-print">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1337,6 +1365,7 @@ const focus = isAllWeek
       renderLedger(filtered);
 	  syncMetaWeekFilterOptions(filtered);
 renderMetaWeeklySummary(filtered);
+renderAnnualPoSummary(appState.records);
     }
 
     function renderCharts(records) {
@@ -2805,6 +2834,67 @@ async function submitMetaRevision() {
   closeMetaRevisionModal();
   renderAll();
 }
+function getRecordYear(rec) {
+      if (rec.planYear) return Number(rec.planYear);
+      if (rec.poDate && /^\d{4}/.test(String(rec.poDate))) return Number(String(rec.poDate).slice(0, 4));
+      return 2026;
+    }
+
+    function computeAnnualPoSummary(records, selectedYear = '2026', divisionFilter = 'ALL') {
+      const poMap = new Map();
+      let rowCount = 0;
+
+      (records || []).forEach(r => {
+        const yr = getRecordYear(r);
+        if (selectedYear !== 'ALL' && String(yr) !== String(selectedYear)) return;
+        if (divisionFilter !== 'ALL' && r.division !== divisionFilter) return;
+
+        rowCount++;
+        const rawPo = String(r.noPo || r.id || '').trim();
+        const key = rawPo.toUpperCase() || `ROW-${rowCount}`;
+        const isPending = r.hasRealPo === false || /^PENDING-/i.test(rawPo);
+        const poAmt = Number(r.poAmount || 0);
+
+        if (!poMap.has(key)) {
+          poMap.set(key, { key, isPending, amount: poAmt });
+        } else {
+          const cur = poMap.get(key);
+          if (poAmt > cur.amount) cur.amount = poAmt;
+          if (!isPending) cur.isPending = false;
+        }
+      });
+
+      let realCount = 0, pendingCount = 0, realValue = 0, pendingValue = 0;
+      poMap.forEach(item => {
+        if (item.isPending) { pendingCount++; pendingValue += item.amount; }
+        else { realCount++; realValue += item.amount; }
+      });
+
+      return {
+        totalCount: poMap.size,
+        realCount,
+        pendingCount,
+        rowCount,
+        totalValue: realValue + pendingValue,
+        realValue,
+        pendingValue
+      };
+    }
+
+    function renderAnnualPoSummary(allRecords) {
+      const yrSel = document.getElementById('filterYear')?.value || '2026';
+      const divSel = document.getElementById('filterDivision')?.value || 'ALL';
+      const summary = computeAnnualPoSummary(allRecords, yrSel, divSel);
+      const yearLabel = yrSel === 'ALL' ? '2026–2028' : yrSel;
+      const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+
+      setText('kpiAnnualPoYearLabel', yearLabel);
+      setText('kpiAnnualPoValYearLabel', yearLabel);
+      setText('kpiAnnualPoCount', `${summary.totalCount} PO`);
+      setText('kpiAnnualPoCountSub', `Resmi: ${summary.realCount} • Pending: ${summary.pendingCount} • ${summary.rowCount} baris jadwal`);
+      setText('kpiAnnualPoValue', fmtShort(summary.totalValue));
+      setText('kpiAnnualPoValueSub', `${fmtRp(summary.totalValue)} (Resmi: ${fmtShort(summary.realValue)} • Pending: ${fmtShort(summary.pendingValue)})`);
+    }
   </script>
  
  <div id="metaRevisionModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
