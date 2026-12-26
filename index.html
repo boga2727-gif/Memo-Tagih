@@ -3184,24 +3184,44 @@ window.lastRetentionList = lastRetentionList;
   </div>
 </div>
 <style id="fix-new-po-modal">
-  #newPoModal > div {
-    max-width: 780px !important;
-    width: 94vw !important;
+  #newPoModal {
+    overflow-y: auto !important;
   }
-  #newPoModal .grid {
+  #newPoModal [class*="max-w-"] {
+    max-width: 820px !important;
+    width: 94vw !important;
+    max-height: 90vh !important;
+    overflow: auto !important;
+  }
+  #newPoModal .grid,
+  #newPoModal [class*="grid-cols-"] {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important;
     gap: 12px !important;
+    width: 100% !important;
+  }
+  #newPoModal .grid > *,
+  #newPoModal [class*="grid-cols-"] > * {
+    min-width: 0 !important;
+    width: auto !important;
+  }
+  #newPoModal label,
+  #newPoModal span,
+  #newPoModal div {
+    white-space: normal !important;
+    word-break: break-word !important;
   }
   #newPoModal input,
-  #newPoModal select {
+  #newPoModal select,
+  #newPoModal textarea {
     min-width: 0 !important;
     width: 100% !important;
+    max-width: 100% !important;
     box-sizing: border-box !important;
-  }
-  #newPoModal .grid-cols-3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
   #newPoModal button {
     white-space: nowrap !important;
+    flex-shrink: 0 !important;
   }
 </style>
 </body>
