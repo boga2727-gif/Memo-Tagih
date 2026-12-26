@@ -3183,5 +3183,26 @@ window.lastRetentionList = lastRetentionList;
     </div>
   </div>
 </div>
+<style id="fix-new-po-modal">
+  #newPoModal > div {
+    max-width: 780px !important;
+    width: 94vw !important;
+  }
+  #newPoModal .grid {
+    gap: 12px !important;
+  }
+  #newPoModal input,
+  #newPoModal select {
+    min-width: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #newPoModal .grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  #newPoModal button {
+    white-space: nowrap !important;
+  }
+</style>
 </body>
 </html>
