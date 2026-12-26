@@ -3185,31 +3185,48 @@ window.lastRetentionList = lastRetentionList;
 </div>
 <style id="fix-new-po-modal">
   #newPoModal {
-    overflow-y: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     padding: 16px !important;
+    overflow-y: auto !important;
   }
   #newPoModal > div {
-    max-width: 920px !important;
-    width: 95vw !important;
+    width: min(94vw, 860px) !important;
+    max-width: 860px !important;
     max-height: 90vh !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
+    overflow: auto !important;
+    box-sizing: border-box !important;
+  }
+  /* Paksa baris form utama menjadi maksimal 2 kolom agar tidak berjejer 11 kolom */
+  #newPoModal .grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+  /* Khusus split termin (DP, BAST 1, Retensi) tetap 3 kolom proporsional */
+  #newPoModal .grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
   #newPoModal .grid > *,
   #newPoModal [class*="grid-cols-"] > * {
     min-width: 0 !important;
+    width: 100% !important;
   }
   #newPoModal label,
-  #newPoModal .font-bold {
+  #newPoModal span,
+  #newPoModal div {
     white-space: normal !important;
     word-break: break-word !important;
+    writing-mode: horizontal-tb !important;
   }
   #newPoModal input,
   #newPoModal select,
   #newPoModal textarea {
-    min-width: 0 !important;
     width: 100% !important;
-    max-width: 100% !important;
+    min-width: 0 !important;
     box-sizing: border-box !important;
   }
   #newPoModal button {
