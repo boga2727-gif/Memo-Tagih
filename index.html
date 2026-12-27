@@ -288,24 +288,24 @@
         <div class="kpi-val" id="kpiContracts2027" style="color: var(--red);">11 Kontrak</div>
         <div class="kpi-sub">Dari 35 kontrak pada sheet Contract_MS</div>
       </div>
-    <section class="kpi-grid" id="poSummaryGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px;">
+    </section>
+
+    <section class="kpi-grid-3" id="poSummaryGrid">
       <div class="kpi-card">
         <div class="kpi-label">Nilai PO Teridentifikasi (Non-'-')</div>
         <div class="kpi-val" id="kpiPoValue" style="color: var(--text);">Rp 0</div>
-        <div class="kpi-sub" id="kpiPoValueSub">0 baris ber-PO • PS &amp; MS</div>
+        <div class="kpi-sub" id="kpiPoValueSub">0 PO unik • PS &amp; MS</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">PO Diterima — Project Solution (PS)</div>
-        <div class="kpi-val" id="kpiPoCountPS" style="color: var(--blue);">0 PO</div>
+        <div class="kpi-val" id="kpiPoCountPS" style="color: var(--blue);">0 PO unik</div>
         <div class="kpi-sub" id="kpiPoSubPS">0 baris ber-PO • 0 klien</div>
       </div>
       <div class="kpi-card amber">
         <div class="kpi-label">PO Diterima — Manage Service (MS)</div>
-        <div class="kpi-val" id="kpiPoCountMS" style="color: var(--amber);">0 PO</div>
+        <div class="kpi-val" id="kpiPoCountMS" style="color: var(--amber);">0 PO unik</div>
         <div class="kpi-sub" id="kpiPoSubMS">0 baris ber-PO • 0 klien</div>
       </div>
-    </section>
-
     </section>
 
     <section class="charts-grid">
@@ -848,9 +848,9 @@
 
   function renderPoSummary() {
     const rows = getActiveRows();
-    const yr = document.getElementById("yearSelect")?.value;
-    const unit = document.getElementById("unitSelect")?.value;
-    const month = document.getElementById("monthSelect")?.value;
+    const yr = document.getElementById("yearFilter")?.value;
+    const unit = document.getElementById("unitFilter")?.value;
+    const month = document.getElementById("monthFilter")?.value;
 
     const filtered = rows.filter((r) => {
       if (yr && yr !== "ALL" && String(r.year) !== String(yr)) return false;
@@ -860,23 +860,41 @@
     });
 
     const poRows = filtered.filter(hasValidPO);
-    const totalPoAmt = poRows.reduce((acc, r) => acc + Number(r.poAmount ?? r.plan ?? 0), 0);
 
     const calcUnit = (u) => {
       const sub = poRows.filter((r) => String(r.unit) === u);
-      const uniquePO = new Set(sub.map((r) => String(r.noPO).trim()));
-      const uniqueClient = new Set(sub.map((r) => String(r.client || "").trim()).filter(Boolean));
-      const amt = sub.reduce((acc, r) => acc + Number(r.poAmount ?? r.plan ?? 0), 0);
-      return { count: uniquePO.size, rowCount: sub.length, clients: uniqueClient.size, amt };
+      const poMap = new Map();
+      const uniqueClient = new Set();
+      sub.forEach((r) => {
+        const key = String(r.noPO).trim().toUpperCase();
+        const val = Number(r.poAmount ?? r.plan ?? 0);
+        if (!poMap.has(key) || val > poMap.get(key)) {
+          poMap.set(key, val);
+        }
+        const cl = String(r.client || "").trim();
+        if (cl) uniqueClient.add(cl);
+      });
+      const amt = Array.from(poMap.values()).reduce((a, b) => a + b, 0);
+      return { count: poMap.size, rowCount: sub.length, clients: uniqueClient.size, amt };
     };
 
     const ps = calcUnit("PS");
     const ms = calcUnit("MS");
 
+    const allPoMap = new Map();
+    poRows.forEach((r) => {
+      const key = String(r.noPO).trim().toUpperCase();
+      const val = Number(r.poAmount ?? r.plan ?? 0);
+      if (!allPoMap.has(key) || val > allPoMap.get(key)) {
+        allPoMap.set(key, val);
+      }
+    });
+    const totalPoAmt = Array.from(allPoMap.values()).reduce((a, b) => a + b, 0);
+
     const elVal = document.getElementById("kpiPoValue");
     const elValSub = document.getElementById("kpiPoValueSub");
     if (elVal) elVal.textContent = fmtRp(totalPoAmt);
-    if (elValSub) elValSub.textContent = `${poRows.length} baris ber-PO • PS: ${fmtRp(ps.amt)} | MS: ${fmtRp(ms.amt)}`;
+    if (elValSub) elValSub.textContent = `${allPoMap.size} PO unik • PS: ${fmtRp(ps.amt)} | MS: ${fmtRp(ms.amt)}`;
 
     const elPS = document.getElementById("kpiPoCountPS");
     const elPSSub = document.getElementById("kpiPoSubPS");
@@ -921,7 +939,7 @@
   }
 
   // Bind Filter & Action Listeners
-  ["yearSelect", "unitSelect", "monthSelect", "roleSelect"].forEach((id) => {
+  ["yearFilter", "unitFilter", "monthFilter", "roleSelect"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener("change", () => { applyMetaUI(); setTimeout(renderPoSummary, 60); });
   });
