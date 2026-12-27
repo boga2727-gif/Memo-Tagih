@@ -218,6 +218,7 @@
       </div>
       <button class="btn btn-sync" id="btnSync">↻ Sync Cloud</button>
       <button class="btn btn-add" id="btnAddPO" disabled>+ Input PO / MS</button>
+      <button class="btn btn-ghost" id="btnEditMeta">⚙ Edit Meta</button>
       <button class="btn btn-backup" id="btnBackupJson">⤓ Backup JSON</button>
       <button class="btn btn-fs" id="btnFullscreen">⛶ Layar Penuh</button>
     </div>
@@ -287,6 +288,24 @@
         <div class="kpi-val" id="kpiContracts2027" style="color: var(--red);">11 Kontrak</div>
         <div class="kpi-sub">Dari 35 kontrak pada sheet Contract_MS</div>
       </div>
+    <section class="kpi-grid" id="poSummaryGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px;">
+      <div class="kpi-card">
+        <div class="kpi-label">Nilai PO Teridentifikasi (Non-'-')</div>
+        <div class="kpi-val" id="kpiPoValue" style="color: var(--text);">Rp 0</div>
+        <div class="kpi-sub" id="kpiPoValueSub">0 baris ber-PO • PS &amp; MS</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">PO Diterima — Project Solution (PS)</div>
+        <div class="kpi-val" id="kpiPoCountPS" style="color: var(--blue);">0 PO</div>
+        <div class="kpi-sub" id="kpiPoSubPS">0 baris ber-PO • 0 klien</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">PO Diterima — Manage Service (MS)</div>
+        <div class="kpi-val" id="kpiPoCountMS" style="color: var(--amber);">0 PO</div>
+        <div class="kpi-sub" id="kpiPoSubMS">0 baris ber-PO • 0 klien</div>
+      </div>
+    </section>
+
     </section>
 
     <section class="charts-grid">
@@ -766,5 +785,164 @@
     initCharts();
     renderAll();
   </script>
+
+<!-- META MODAL (Merged from memo-tagih-v9-patch.html) -->
+<div id="metaModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:80;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:14px;width:100%;max-width:480px;overflow:hidden;box-shadow:0 24px 48px rgba(15,23,42,.35);">
+    <div style="padding:16px 20px;background:#0f172a;color:#fff;display:flex;justify-content:space-between;align-items:center;">
+      <h3 style="font-size:16px;font-weight:700;margin:0;">Edit Meta Periode &amp; Catatan</h3>
+      <button type="button" id="btnCloseMetaX" style="background:none;border:none;color:#cbd5e1;font-size:20px;cursor:pointer;">&times;</button>
+    </div>
+    <form id="metaForm">
+      <div style="padding:18px 20px;display:grid;gap:12px;">
+        <div>
+          <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;">Periode Monitoring</label>
+          <input type="text" id="mPeriode" required style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;">Catatan Eksekutif</label>
+          <textarea id="mCatatan" rows="3" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;"></textarea>
+        </div>
+      </div>
+      <div style="padding:14px 20px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" id="btnCancelMeta" style="padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;cursor:pointer;font-weight:600;">Batal</button>
+        <button type="submit" id="btnSaveMeta" style="padding:8px 14px;border-radius:8px;border:none;background:#1d4ed8;color:#fff;cursor:pointer;font-weight:600;">Simpan Meta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function initMergedV9AndPoSummary() {
+  const fmtRp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+  const META_KEY = "memo_tagih_v9_merged_meta";
+  const defaultMeta = { periode: "2026–2027", catatan: "Monitoring BAST, DP, Retensi & Carry-Over 2027" };
+  let metaState = defaultMeta;
+  try {
+    const saved = localStorage.getItem(META_KEY);
+    if (saved) metaState = Object.assign({}, defaultMeta, JSON.parse(saved));
+  } catch (e) {}
+
+  function applyMetaUI() {
+    const el = document.getElementById("kpiMetaInfo");
+    if (el) el.textContent = "• Periode: " + (metaState.periode || "-");
+    const roleEl = document.getElementById("roleSelect");
+    const btnEditMeta = document.getElementById("btnEditMeta");
+    if (btnEditMeta && roleEl) {
+      const canEdit = roleEl.value !== "Executive";
+      btnEditMeta.disabled = !canEdit;
+      btnEditMeta.style.opacity = canEdit ? "1" : "0.5";
+    }
+  }
+
+  function getActiveRows() {
+    if (window.state && Array.isArray(window.state.rows)) return window.state.rows;
+    if (typeof EMBEDDED_DATA !== "undefined" && Array.isArray(EMBEDDED_DATA.rows)) return EMBEDDED_DATA.rows;
+    return [];
+  }
+
+  function hasValidPO(r) {
+    const po = String(r.noPO ?? r.po ?? "").trim();
+    return po !== "" && po !== "-" && po.toUpperCase() !== "N/A";
+  }
+
+  function renderPoSummary() {
+    const rows = getActiveRows();
+    const yr = document.getElementById("yearSelect")?.value;
+    const unit = document.getElementById("unitSelect")?.value;
+    const month = document.getElementById("monthSelect")?.value;
+
+    const filtered = rows.filter((r) => {
+      if (yr && yr !== "ALL" && String(r.year) !== String(yr)) return false;
+      if (unit && unit !== "ALL" && String(r.unit) !== String(unit)) return false;
+      if (month && month !== "ALL" && String(r.bulan) !== String(month)) return false;
+      return true;
+    });
+
+    const poRows = filtered.filter(hasValidPO);
+    const totalPoAmt = poRows.reduce((acc, r) => acc + Number(r.poAmount ?? r.plan ?? 0), 0);
+
+    const calcUnit = (u) => {
+      const sub = poRows.filter((r) => String(r.unit) === u);
+      const uniquePO = new Set(sub.map((r) => String(r.noPO).trim()));
+      const uniqueClient = new Set(sub.map((r) => String(r.client || "").trim()).filter(Boolean));
+      const amt = sub.reduce((acc, r) => acc + Number(r.poAmount ?? r.plan ?? 0), 0);
+      return { count: uniquePO.size, rowCount: sub.length, clients: uniqueClient.size, amt };
+    };
+
+    const ps = calcUnit("PS");
+    const ms = calcUnit("MS");
+
+    const elVal = document.getElementById("kpiPoValue");
+    const elValSub = document.getElementById("kpiPoValueSub");
+    if (elVal) elVal.textContent = fmtRp(totalPoAmt);
+    if (elValSub) elValSub.textContent = `${poRows.length} baris ber-PO • PS: ${fmtRp(ps.amt)} | MS: ${fmtRp(ms.amt)}`;
+
+    const elPS = document.getElementById("kpiPoCountPS");
+    const elPSSub = document.getElementById("kpiPoSubPS");
+    if (elPS) elPS.textContent = `${ps.count} PO unik`;
+    if (elPSSub) elPSSub.textContent = `${ps.rowCount} baris ber-PO • ${ps.clients} klien`;
+
+    const elMS = document.getElementById("kpiPoCountMS");
+    const elMSSub = document.getElementById("kpiPoSubMS");
+    if (elMS) elMS.textContent = `${ms.count} PO unik`;
+    if (elMSSub) elMSSub.textContent = `${ms.rowCount} baris ber-PO • ${ms.clients} klien`;
+  }
+
+  // Bind Meta Modal
+  const metaModal = document.getElementById("metaModal");
+  const btnEditMeta = document.getElementById("btnEditMeta");
+  const btnCancelMeta = document.getElementById("btnCancelMeta");
+  const btnCloseMetaX = document.getElementById("btnCloseMetaX");
+  const metaForm = document.getElementById("metaForm");
+  const closeMeta = () => { if (metaModal) metaModal.style.display = "none"; };
+
+  if (btnEditMeta) {
+    btnEditMeta.addEventListener("click", () => {
+      document.getElementById("mPeriode").value = metaState.periode || "";
+      document.getElementById("mCatatan").value = metaState.catatan || "";
+      metaModal.style.display = "flex";
+    });
+  }
+  if (btnCancelMeta) btnCancelMeta.addEventListener("click", closeMeta);
+  if (btnCloseMetaX) btnCloseMetaX.addEventListener("click", closeMeta);
+  if (metaForm) {
+    metaForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      metaState = {
+        periode: document.getElementById("mPeriode").value.trim() || defaultMeta.periode,
+        catatan: document.getElementById("mCatatan").value.trim()
+      };
+      try { localStorage.setItem(META_KEY, JSON.stringify(metaState)); } catch (err) {}
+      closeMeta();
+      applyMetaUI();
+      if (typeof showToast === "function") showToast("Meta periode & catatan berhasil disimpan");
+    });
+  }
+
+  // Bind Filter & Action Listeners
+  ["yearSelect", "unitSelect", "monthSelect", "roleSelect"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("change", () => { applyMetaUI(); setTimeout(renderPoSummary, 60); });
+  });
+  ["btnSync", "btnSavePO", "btnConfirmDelete"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", () => setTimeout(renderPoSummary, 400));
+  });
+
+  if (typeof window.renderAll === "function") {
+    const orig = window.renderAll;
+    window.renderAll = function (...args) {
+      const res = orig.apply(this, args);
+      renderPoSummary();
+      return res;
+    };
+  }
+
+  document.addEventListener("DOMContentLoaded", () => { applyMetaUI(); renderPoSummary(); });
+  setTimeout(() => { applyMetaUI(); renderPoSummary(); }, 150);
+})();
+</script>
+
 </body>
 </html>
