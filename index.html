@@ -1275,6 +1275,9 @@
               const poDurRaw = r['Durasi PO'] || r['PO Duration'] || r['Durasi'] || '';
               const sMonth = normMonth(r['Service Month']) || normMonth(r['Period']);
               const pMonth = normMonth(r['Period']);
+				const sYear = Number(r['Service Year']) || 2026;
+				const metaYear = Number(r['META Year'] || r['Plan Year']) || sYear;
+				const isCarryOver = Boolean(r['Carry Over'] || r['Carry-Over'] || metaYear >= 2027);
               parsedRecords.push({
                 id,
                 division: 'Manage Service',
@@ -1289,6 +1292,9 @@
                 milestone: sMonth ? `Recurring ${sMonth}` : 'Recurring (Menunggu BAST)',
                 serviceMonth: sMonth,
                 planPeriod: pMonth || 'Belum Dijadwalkan',
+				serviceYear: sYear,
+				planYear: metaYear,
+				carryOver: isCarryOver,
                 planWeek: String(r['Week'] || '-').trim(),
                 poAmount: Number(r['PO Amount']) || 0,
                 planAmount: Number(r['Plan Amount']) || 0,
@@ -2025,7 +2031,8 @@ renderAnnualPoSummary(appState.records);
       const normal = msRecs.filter(r => r.planPeriod !== 'Belum Dijadwalkan' && r.serviceMonth === r.planPeriod && Number(r.planYear || 2026) === 2026);
       const lagged = msRecs.filter(r => r.planPeriod !== 'Belum Dijadwalkan' && r.serviceMonth && r.serviceMonth !== r.planPeriod);
       const holdBast = msRecs.filter(r => r.planPeriod === 'Belum Dijadwalkan');
-      const carryOver2027 = allMsRecs.filter(r => Number(r.planYear || 2026) >= 2027);
+		const carryOver2027 = allMsRecs.filter(r => r.carryOver === true || Number(r.planYear || r.serviceYear || 2026) >= 2027);
+		const contracts2027 = (appState.contracts || []).filter(c => String(c.endDate || '') >= '2027-01-01');
 
       document.getElementById('msSummaryCards').innerHTML = `
         <div class="card p-4 border-l-4 border-l-emerald-600">
@@ -2041,7 +2048,7 @@ renderAnnualPoSummary(appState.records);
         <div class="card p-4 border-l-4 border-l-amber-500">
           <div class="text-[11px] font-bold text-amber-800 uppercase">3. Carry-Over Lintas Tahun (2027+)</div>
           <div class="text-xl font-extrabold text-amber-700 mt-1">${fmtShort(carryOver2027.reduce((s,r)=>s+r.planAmount,0))}</div>
-          <div class="text-xs text-slate-500 mt-1">${carryOver2027.length} termin kontrak 18/24 bln ke 2027</div>
+          <div class="text-xs text-slate-500 mt-1">${carryOver2027.length} termin • ${contracts2027.length} kontrak aktif ≥ 2027</div>
         </div>
         <div class="card p-4 border-l-4 border-l-rose-500">
           <div class="text-[11px] font-bold text-slate-500 uppercase">4. Hold / Menunggu BAST Awal</div>
@@ -2681,7 +2688,10 @@ renderAnnualPoSummary(appState.records);
         if (!json.ok) throw new Error(json.error || 'Respons server tidak valid');
 
         if (Array.isArray(json.records) && json.records.length > 0) {
-          appState.records = json.records;
+          appState.records = json.records.map(r => {
+  const yr = Number(r.planYear || r.plan_year || r['META Year'] || r.serviceYear || 2026) || 2026;
+  return { ...r, planYear: yr, carryOver: Boolean(r.carryOver || yr >= 2027) };
+});
           appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (${json.records.length} Baris)`;
         } else {
           appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (Kosong - Siap Upload)`;
