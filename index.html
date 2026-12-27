@@ -1253,6 +1253,9 @@
                 milestone: stage,
                 serviceMonth: normMonth(r['Period']),
                 planPeriod: normMonth(r['Period']) || 'Belum Dijadwalkan',
+                serviceYear: sYear,
+                planYear: metaYear,
+                carryOver: isCarryOver,
                 planWeek: String(r['Week'] || '-').trim(),
                 poAmount: Number(r['PO Amount']) || 0,
                 planAmount: Number(r['Plan Amount']) || 0,
@@ -1275,9 +1278,9 @@
               const poDurRaw = r['Durasi PO'] || r['PO Duration'] || r['Durasi'] || '';
               const sMonth = normMonth(r['Service Month']) || normMonth(r['Period']);
               const pMonth = normMonth(r['Period']);
-				const sYear = Number(r['Service Year']) || 2026;
-				const metaYear = Number(r['META Year'] || r['Plan Year']) || sYear;
-				const isCarryOver = Boolean(r['Carry Over'] || r['Carry-Over'] || metaYear >= 2027);
+              const sYear = Number(r['Service Year']) || 2026;
+              const metaYear = Number(r['META Year'] || r['Plan Year']) || sYear;
+              const isCarryOver = Boolean(r['Carry Over'] || r['Carry-Over'] || metaYear >= 2027);
               parsedRecords.push({
                 id,
                 division: 'Manage Service',
@@ -1292,9 +1295,6 @@
                 milestone: sMonth ? `Recurring ${sMonth}` : 'Recurring (Menunggu BAST)',
                 serviceMonth: sMonth,
                 planPeriod: pMonth || 'Belum Dijadwalkan',
-				serviceYear: sYear,
-				planYear: metaYear,
-				carryOver: isCarryOver,
                 planWeek: String(r['Week'] || '-').trim(),
                 poAmount: Number(r['PO Amount']) || 0,
                 planAmount: Number(r['Plan Amount']) || 0,
@@ -2031,8 +2031,8 @@ renderAnnualPoSummary(appState.records);
       const normal = msRecs.filter(r => r.planPeriod !== 'Belum Dijadwalkan' && r.serviceMonth === r.planPeriod && Number(r.planYear || 2026) === 2026);
       const lagged = msRecs.filter(r => r.planPeriod !== 'Belum Dijadwalkan' && r.serviceMonth && r.serviceMonth !== r.planPeriod);
       const holdBast = msRecs.filter(r => r.planPeriod === 'Belum Dijadwalkan');
-		const carryOver2027 = allMsRecs.filter(r => r.carryOver === true || Number(r.planYear || r.serviceYear || 2026) >= 2027);
-		const contracts2027 = (appState.contracts || []).filter(c => String(c.endDate || '') >= '2027-01-01');
+      const carryOver2027 = allMsRecs.filter(r => r.carryOver === true || Number(r.planYear || r.serviceYear || 2026) >= 2027);
+      const contracts2027 = (appState.contracts || []).filter(c => String(c.endDate || '') >= '2027-01-01');
 
       document.getElementById('msSummaryCards').innerHTML = `
         <div class="card p-4 border-l-4 border-l-emerald-600">
@@ -2612,6 +2612,8 @@ renderAnnualPoSummary(appState.records);
       return actorName ? `${actorName} (${rLabel})` : rLabel;
     }
 
+    const LAST_SYNC_STORAGE_KEY = 'starcom_last_sync_iso';
+
     function updateCloudBadge(state, text) {
       const dot = document.getElementById('cloudDot');
       const lbl = document.getElementById('cloudStatusLabel');
@@ -2689,9 +2691,9 @@ renderAnnualPoSummary(appState.records);
 
         if (Array.isArray(json.records) && json.records.length > 0) {
           appState.records = json.records.map(r => {
-  const yr = Number(r.planYear || r.plan_year || r['META Year'] || r.serviceYear || 2026) || 2026;
-  return { ...r, planYear: yr, carryOver: Boolean(r.carryOver || yr >= 2027) };
-});
+            const yr = Number(r.planYear || r.plan_year || r['META Year'] || r.serviceYear || 2026) || 2026;
+            return { ...r, planYear: yr, carryOver: Boolean(r.carryOver || yr >= 2027) };
+          });
           appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (${json.records.length} Baris)`;
         } else {
           appState.sourceLabel = `Google Sheets: ${json.spreadsheetName || 'Live Cloud'} (Kosong - Siap Upload)`;
@@ -3322,7 +3324,7 @@ window.lastRetentionList = lastRetentionList;
     }
 
 
-    const LAST_SYNC_STORAGE_KEY = 'starcom_last_sync_iso';
+    // LAST_SYNC_STORAGE_KEY dipindahkan ke atas untuk mencegah ReferenceError TDZ
     let isPresentationMode = false;
 
     function setLastSyncTimestamp() {
